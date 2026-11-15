@@ -1,0 +1,2 @@
+# DSA-project-LMS-Course-Registration-Prerequisite-Planner-
+The LMS – Course Registration &amp; Prerequisite Planner is a university system where students register for courses and plan their degree. Before allowing a registration, the system checks prerequisites, the credit-hour limit and seat availability. When a section is full, students join a waitlist that moves up automatically when a seat becomes free.
