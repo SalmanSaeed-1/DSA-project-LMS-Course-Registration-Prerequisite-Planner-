@@ -13,7 +13,7 @@ src/
   ds/          data structures (from scratch, templates)
   gui/         Qt windows
   main.cpp     starts the GUI
-tests/         console tests for the data structures
+tests/         console tests (lms_tests), one file per area
 ```
 
 ## Data structures
@@ -26,6 +26,9 @@ tests/         console tests for the data structures
 | Stack (linked list) | `src/ds/LinkedStack.h` | DFS topological sort |
 | Queue (circular array) | `src/ds/CircularQueue.h` | BFS and Kahn's algorithm |
 | Queue (linked list) | `src/ds/LinkedQueue.h` | Course waitlists |
+| Hash map (chaining) | `src/ds/HashMap.h` | Students, users, course code lookup |
+| Binary search tree | `src/ds/BST.h` | Course catalogue sorted by code, department search |
+| Graph (adjacency lists) | `src/ds/Graph.h` | Course prerequisites |
 
 ## Building (Windows, MSYS2 UCRT64)
 
@@ -44,3 +47,4 @@ The project can also be opened in Qt Creator by opening `CMakeLists.txt`.
 ## Progress
 
 - **Day 1:** CMake + Qt project skeleton, main window, and the basic data structures (singly and doubly linked lists, array and linked-list stacks, circular-array and linked-list queues) with console tests.
+- **Day 2:** Hash map with chaining (rehashes at load factor 0.75), binary search tree for the course catalogue with prefix search by department, and the prerequisite graph with adjacency lists in both directions. Tests split into one file per area.

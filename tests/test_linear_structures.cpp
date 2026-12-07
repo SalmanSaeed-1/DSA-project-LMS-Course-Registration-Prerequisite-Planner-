@@ -1,53 +1,16 @@
-// Console tests for the core data structures. Run: ds_tests (or ctest).
+// Tests for the linear structures: linked lists, stacks and queues.
 // Where a class file had a main() with expected output in comments, the same
 // sequence of operations is checked here.
 
-#include <iostream>
 #include <string>
 
+#include "TestUtil.h"
 #include "ds/ArrayStack.h"
 #include "ds/CircularQueue.h"
 #include "ds/DoublyLinkedList.h"
 #include "ds/LinkedQueue.h"
 #include "ds/LinkedStack.h"
 #include "ds/SinglyLinkedList.h"
-
-static int checks = 0;
-static int failures = 0;
-
-#define CHECK(condition)                                                     \
-    do {                                                                     \
-        checks++;                                                            \
-        if (!(condition)) {                                                  \
-            failures++;                                                      \
-            std::cout << "  FAIL line " << __LINE__ << ": " #condition "\n"; \
-        }                                                                    \
-    } while (0)
-
-static std::string toText(int value) { return std::to_string(value); }
-static std::string toText(const std::string& value) { return value; }
-
-// Walk linked nodes forward (next) and join their data with commas.
-template <typename NodeT>
-static std::string walkForward(NodeT* node) {
-    std::string out;
-    for (; node != nullptr; node = node->next) {
-        if (!out.empty()) out += ",";
-        out += toText(node->data);
-    }
-    return out;
-}
-
-// Walk doubly linked nodes backward (prev).
-template <typename NodeT>
-static std::string walkBackward(NodeT* node) {
-    std::string out;
-    for (; node != nullptr; node = node->prev) {
-        if (!out.empty()) out += ",";
-        out += toText(node->data);
-    }
-    return out;
-}
 
 static void testSinglyLinkedList() {
     std::cout << "SinglyLinkedList\n";
@@ -276,14 +239,11 @@ static void testLinkedQueue() {
     CHECK(!waitlist.remove("2023101"));
 }
 
-int main() {
+void runLinearStructureTests() {
     testSinglyLinkedList();
     testDoublyLinkedList();
     testArrayStack();
     testLinkedStack();
     testCircularQueue();
     testLinkedQueue();
-
-    std::cout << "\n" << (checks - failures) << "/" << checks << " checks passed\n";
-    return failures == 0 ? 0 : 1;
 }

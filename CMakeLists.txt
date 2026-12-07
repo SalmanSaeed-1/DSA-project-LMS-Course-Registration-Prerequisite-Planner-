@@ -24,10 +24,16 @@ endif()
 # ---------------------------------------------------------------------------
 if(LMS_BUILD_TESTS)
     enable_testing()
-    add_executable(ds_tests tests/test_data_structures.cpp)
-    target_link_libraries(ds_tests PRIVATE lms_core)
-    target_compile_options(ds_tests PRIVATE ${LMS_WARNINGS})
-    add_test(NAME data_structures COMMAND ds_tests)
+    add_executable(lms_tests
+        tests/TestUtil.h
+        tests/test_main.cpp
+        tests/test_linear_structures.cpp
+        tests/test_lookup_structures.cpp
+        tests/test_graph.cpp
+    )
+    target_link_libraries(lms_tests PRIVATE lms_core)
+    target_compile_options(lms_tests PRIVATE ${LMS_WARNINGS})
+    add_test(NAME lms_tests COMMAND lms_tests)
 endif()
 
 # ---------------------------------------------------------------------------
