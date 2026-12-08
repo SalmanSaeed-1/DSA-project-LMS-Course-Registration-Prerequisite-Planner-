@@ -60,10 +60,18 @@ public:
     }
 
     ~Graph() {
+        clear();
+        delete[] vertices;
+    }
+
+    // Remove every vertex and edge.
+    void clear() {
         for (int i = 0; i < vertexCount; i++) {
             delete vertices[i];
         }
-        delete[] vertices;
+        vertexCount = 0;
+        edgeCount = 0;
+        indexByCode.clear();
     }
 
     Graph(const Graph&) = delete;

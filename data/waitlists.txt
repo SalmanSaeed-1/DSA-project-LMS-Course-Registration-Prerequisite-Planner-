@@ -1,0 +1,4 @@
+# Waitlists, first in line first: course|regNo
+AI201|2023104
+AI201|2023105
+AI202|2022103

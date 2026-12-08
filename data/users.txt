@@ -1,0 +1,7 @@
+# Faculty and admin accounts: role|username|name (role is faculty or admin)
+admin|admin|System Administrator
+faculty|dr.ayesha|Dr. Ayesha Malik
+faculty|dr.bilal|Dr. Bilal Ahmed
+faculty|dr.hira|Dr. Hira Javed
+faculty|dr.sana|Dr. Sana Tariq
+faculty|dr.usman|Dr. Usman Qureshi

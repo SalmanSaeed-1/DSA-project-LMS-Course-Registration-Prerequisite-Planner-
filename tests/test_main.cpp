@@ -8,6 +8,7 @@ int main() {
     runLinearStructureTests();
     runLookupStructureTests();
     runGraphTests();
+    runCoreTests();
 
     std::cout << "\n" << (testChecks - testFailures) << "/" << testChecks
               << " checks passed\n";

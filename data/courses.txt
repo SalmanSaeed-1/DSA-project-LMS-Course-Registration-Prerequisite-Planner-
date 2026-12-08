@@ -1,0 +1,26 @@
+# Courses: code|title|credits|capacity|teacher
+CS101|Introduction to Programming|4|40|dr.bilal
+MT101|Calculus I|3|50|dr.usman
+PH101|Applied Physics|3|50|dr.usman
+HM101|English Comprehension|3|50|dr.hira
+CS102|Object Oriented Programming|4|40|dr.bilal
+MT102|Calculus II|3|50|dr.usman
+MT111|Discrete Mathematics|3|40|dr.sana
+HM102|Technical Writing|3|50|dr.hira
+EE101|Digital Logic Design|3|40|dr.sana
+CS214|Data Structures and Algorithms|4|40|dr.ayesha
+MT201|Linear Algebra|3|50|dr.usman
+MT211|Probability and Statistics|3|50|dr.usman
+AI201|Introduction to Artificial Intelligence|3|3|dr.ayesha
+CS221|Computer Organization|3|40|dr.sana
+CS222|Database Systems|3|40|dr.bilal
+CS232|Operating Systems|3|40|dr.sana
+AI202|Machine Learning|3|2|dr.ayesha
+CS241|Design and Analysis of Algorithms|3|40|dr.ayesha
+AI301|Deep Learning|3|30|dr.ayesha
+AI302|Natural Language Processing|3|30|dr.bilal
+AI303|Computer Vision|3|30|dr.sana
+CS331|Software Engineering|3|40|dr.bilal
+AI304|Reinforcement Learning|3|30|dr.ayesha
+AI401|Final Year Project I|3|40|dr.bilal
+AI402|Final Year Project II|3|40|dr.bilal

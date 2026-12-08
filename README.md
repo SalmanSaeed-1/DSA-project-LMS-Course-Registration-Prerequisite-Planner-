@@ -11,10 +11,26 @@ All data structures are implemented from scratch, without C++ library containers
 ```
 src/
   ds/          data structures (from scratch, templates)
+  core/        project logic: courses, students, users, grades, file storage
   gui/         Qt windows
-  main.cpp     starts the GUI
+  main.cpp     loads the data and starts the GUI
+data/          sample data (text files, one record per line, fields separated by |)
 tests/         console tests (lms_tests), one file per area
 ```
+
+## Data files
+
+| File | Format |
+|---|---|
+| `users.txt` | `role|username|name` (role is faculty or admin) |
+| `students.txt` | `regNo|name` |
+| `courses.txt` | `code|title|credits|capacity|teacher` |
+| `prerequisites.txt` | `course|prerequisite` |
+| `enrollments.txt` | `course|regNo` (class list order) |
+| `waitlists.txt` | `course|regNo` (first in line first) |
+| `transcripts.txt` | `regNo|course|grade|credits` (oldest attempt first) |
+
+The sample data has 25 courses of a BS AI program, 26 prerequisites, 5 faculty, 1 admin (`admin`) and 11 students (registration numbers 2022101 to 2024103). All names are made up.
 
 ## Data structures
 
@@ -48,3 +64,4 @@ The project can also be opened in Qt Creator by opening `CMakeLists.txt`.
 
 - **Day 1:** CMake + Qt project skeleton, main window, and the basic data structures (singly and doubly linked lists, array and linked-list stacks, circular-array and linked-list queues) with console tests.
 - **Day 2:** Hash map with chaining (rehashes at load factor 0.75), binary search tree for the course catalogue with prefix search by department, and the prerequisite graph with adjacency lists in both directions. Tests split into one file per area.
+- **Day 3:** Core model: courses (class list as doubly linked list, waitlist as queue), students (enrolled and waitlisted courses, transcript, CGPA with retakes), faculty and admin accounts, grade table (array + linear search). `University` keeps the hash maps, catalogue BST and prerequisite graph in step. All data is saved to and loaded from text files, with sample data and tests that check the sample data follows the registration rules.

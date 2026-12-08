@@ -1,0 +1,12 @@
+# Students: regNo|name
+2022101|Ahmed Hassan
+2022102|Sara Malik
+2022103|Omar Farooq
+2023101|Zainab Ahmed
+2023102|Usman Ali
+2023103|Ayesha Siddiqui
+2023104|Bilal Khan
+2023105|Maryam Shah
+2024101|Ali Raza
+2024102|Fatima Noor
+2024103|Hamza Iqbal

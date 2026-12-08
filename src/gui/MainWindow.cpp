@@ -6,15 +6,20 @@
 #include <QStatusBar>
 #include <QVBoxLayout>
 
-MainWindow::MainWindow(QWidget* parent)
-    : QMainWindow(parent), pages(new QStackedWidget(this)) {
+#include "core/University.h"
+
+MainWindow::MainWindow(University& university, const QString& dataFolder, QWidget* parent)
+    : QMainWindow(parent),
+      university(university),
+      dataFolder(dataFolder),
+      pages(new QStackedWidget(this)) {
     setWindowTitle("LMS - Course Registration & Prerequisite Planner");
     resize(1000, 650);
 
     pages->addWidget(buildWelcomePage());
     setCentralWidget(pages);
 
-    statusBar()->showMessage("Core data structures ready");
+    statusBar()->showMessage("Data folder: " + dataFolder);
 }
 
 QWidget* MainWindow::buildWelcomePage() {
@@ -33,6 +38,15 @@ QWidget* MainWindow::buildWelcomePage() {
     QLabel* subtitle = new QLabel("CS-214 Data Structures & Algorithms - Semester Project");
     subtitle->setAlignment(Qt::AlignCenter);
 
+    QLabel* summary = new QLabel(
+        QString("Loaded %1 courses, %2 prerequisites, %3 students, %4 faculty and %5 admin")
+            .arg(university.courseCount())
+            .arg(university.prerequisites().getEdgeCount())
+            .arg(university.students().size())
+            .arg(university.countUsers(Role::Faculty))
+            .arg(university.countUsers(Role::Admin)));
+    summary->setAlignment(Qt::AlignCenter);
+
     QLabel* note = new QLabel(
         "Login and the student, faculty and admin screens will appear here.");
     note->setAlignment(Qt::AlignCenter);
@@ -41,6 +55,7 @@ QWidget* MainWindow::buildWelcomePage() {
     layout->addWidget(title);
     layout->addWidget(subtitle);
     layout->addSpacing(20);
+    layout->addWidget(summary);
     layout->addWidget(note);
 
     return page;

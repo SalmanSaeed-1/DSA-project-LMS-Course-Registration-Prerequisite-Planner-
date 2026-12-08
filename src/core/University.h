@@ -1,0 +1,92 @@
+#ifndef UNIVERSITY_H
+#define UNIVERSITY_H
+
+// Owns all the data of the system and keeps the data structures in step:
+//
+//   courses         array of Course*            course storage, in the order added
+//   courseByCode    HashMap code -> Course*      O(1) course lookup
+//   catalogueTree   BST code -> Course*          catalogue sorted by code, department search
+//   graph           Graph of prerequisites       vertex i is courses[i]
+//   studentByRegNo  HashMap regNo -> Student*    student login and lookup
+//   userByName      HashMap username -> User*    faculty / admin login and lookup
+//
+// Every add function checks its input and returns nullptr (or false) with a
+// message in `error` if something is wrong. Codes and usernames are
+// normalised, so "cs101" finds CS101 and "Dr.Sana" finds dr.sana.
+
+#include <string>
+
+#include "core/Course.h"
+#include "core/Student.h"
+#include "core/User.h"
+#include "ds/BST.h"
+#include "ds/Graph.h"
+#include "ds/HashMap.h"
+
+class University {
+public:
+    static constexpr int MAX_CREDITS_PER_SEMESTER = 18;
+
+    University();
+    ~University();
+
+    University(const University&) = delete;
+    University& operator=(const University&) = delete;
+
+    // Delete every course, student and user.
+    void clear();
+
+    // ---- People -----------------------------------------------------------
+    User* addFaculty(const std::string& username, const std::string& name, std::string& error);
+    User* addAdmin(const std::string& username, const std::string& name, std::string& error);
+    Student* addStudent(const std::string& regNo, const std::string& name, std::string& error);
+
+    User* findUser(const std::string& username) const;
+    Student* findStudent(const std::string& regNo) const;
+
+    const HashMap<std::string, User*>& users() const { return userByName; }
+    const HashMap<std::string, Student*>& students() const { return studentByRegNo; }
+    int countUsers(Role role) const;
+
+    // ---- Courses ----------------------------------------------------------
+    Course* addCourse(const std::string& code, const std::string& title, int credits,
+                      int capacity, const std::string& teacher, std::string& error);
+    Course* findCourse(const std::string& code) const;
+
+    int courseCount() const { return numCourses; }
+    // Same index as the course's vertex in the prerequisite graph.
+    Course* courseAt(int index) const { return courses[index]; }
+
+    const BST<std::string, Course*>& catalogue() const { return catalogueTree; }
+
+    // ---- Prerequisites ----------------------------------------------------
+    bool addPrerequisite(const std::string& course, const std::string& prerequisite,
+                         std::string& error);
+    const Graph& prerequisites() const { return graph; }
+
+    // ---- Helpers ----------------------------------------------------------
+    // Total credits of the courses a student is enrolled in this semester.
+    int currentCredits(const Student& student) const;
+
+    static std::string normalizeCode(const std::string& code);
+    static std::string normalizeUsername(const std::string& username);
+    static std::string normalizeRegNo(const std::string& regNo);
+
+private:
+    User* addUser(const std::string& username, const std::string& name, Role role,
+                  std::string& error);
+    void growCourses();
+
+    Course** courses;
+    int numCourses;
+    int courseCapacity;
+
+    HashMap<std::string, Course*> courseByCode;
+    BST<std::string, Course*> catalogueTree;
+    Graph graph;
+
+    HashMap<std::string, Student*> studentByRegNo;
+    HashMap<std::string, User*> userByName;
+};
+
+#endif // UNIVERSITY_H
