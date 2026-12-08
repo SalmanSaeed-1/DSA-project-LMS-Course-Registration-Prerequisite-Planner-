@@ -9,6 +9,7 @@ int main() {
     runLookupStructureTests();
     runGraphTests();
     runCoreTests();
+    runRegistrationTests();
 
     std::cout << "\n" << (testChecks - testFailures) << "/" << testChecks
               << " checks passed\n";

@@ -5,6 +5,7 @@
 
 #include <string>
 
+#include "ds/ArrayStack.h"
 #include "ds/SinglyLinkedList.h"
 
 // One graded attempt at a course.
@@ -12,6 +13,14 @@ struct TranscriptEntry {
     std::string courseCode;
     std::string grade;   // letter grade, see Grades.h
     int credits = 0;
+};
+
+// A registration action the student can undo.
+enum class ActionType { Registered, Waitlisted, Dropped, LeftWaitlist };
+
+struct UndoAction {
+    ActionType type = ActionType::Registered;
+    std::string courseCode;
 };
 
 class Student {
@@ -22,6 +31,10 @@ public:
     SinglyLinkedList<std::string> enrolled;          // course codes this semester
     SinglyLinkedList<std::string> waitlisted;        // course codes waited on
     SinglyLinkedList<TranscriptEntry> transcript;    // oldest attempt first
+
+    // The student's own register / drop / waitlist actions, newest on top.
+    // Kept for the current session only (not saved to the data files).
+    ArrayStack<UndoAction> undoStack;
 
     // The most recent attempt at a course, or nullptr if never taken. O(n)
     const TranscriptEntry* latestAttempt(const std::string& courseCode) const;
