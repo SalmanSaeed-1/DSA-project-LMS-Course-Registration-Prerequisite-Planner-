@@ -44,6 +44,15 @@ public:
     User* findUser(const std::string& username) const;
     Student* findStudent(const std::string& regNo) const;
 
+    // Delete a student record. Refused while the student is still on a class
+    // list or waitlist: use Registration::deleteStudent, which takes them off
+    // those first (and moves waitlisted students into the freed seats).
+    bool removeStudent(const std::string& regNo, std::string& error);
+
+    // Delete a faculty account. Refused while they still teach a course, so
+    // every course always has a teacher (see setTeacher).
+    bool removeFaculty(const std::string& username, std::string& error);
+
     const HashMap<std::string, User*>& users() const { return userByName; }
     const HashMap<std::string, Student*>& students() const { return studentByRegNo; }
     int countUsers(Role role) const;
@@ -52,6 +61,10 @@ public:
     Course* addCourse(const std::string& code, const std::string& title, int credits,
                       int capacity, const std::string& teacher, std::string& error);
     Course* findCourse(const std::string& code) const;
+
+    // Give a course to another faculty member.
+    bool setTeacher(const std::string& courseCode, const std::string& username,
+                    std::string& error);
 
     int courseCount() const { return numCourses; }
     // Same index as the course's vertex in the prerequisite graph.

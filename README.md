@@ -46,6 +46,12 @@ The sample data has 25 courses of a BS AI program, 26 prerequisites, 5 faculty, 
 | Hash map (chaining) | `src/ds/HashMap.h` | Students, users, course code lookup |
 | Binary search tree | `src/ds/BST.h` | Course catalogue sorted by code, department search |
 | Graph (adjacency lists) | `src/ds/Graph.h` | Course prerequisites |
+| Merge sort (recursive) | `src/ds/Sorting.h` | Merit list by CGPA |
+| Insertion sort | `src/ds/Sorting.h` | Most demanded courses |
+| Bubble sort | `src/ds/Sorting.h` | Class list by name |
+| Arrays + linear search | `src/core/Grades.cpp`, `University` | Grade table, course storage |
+
+The three sorts take a comparison function and are stable (equal items keep their order). They work on arrays: a report copies the records it needs into an array, sorts it, and returns the result as a list.
 
 ## Graph algorithms
 
@@ -82,3 +88,4 @@ The project can also be opened in Qt Creator by opening `CMakeLists.txt`.
 - **Day 3:** Core model: courses (class list as doubly linked list, waitlist as queue), students (enrolled and waitlisted courses, transcript, CGPA with retakes), faculty and admin accounts, grade table (array + linear search). `University` keeps the hash maps, catalogue BST and prerequisite graph in step. All data is saved to and loaded from text files, with sample data and tests that check the sample data follows the registration rules.
 - **Day 4:** Registration logic (`src/core/Registration.cpp`): eligibility check (prerequisites from the graph, already passed / registered / waitlisted, 18-credit limit), registration or waitlist with position, drop, leave waitlist, automatic promotion of the first eligible waitlisted student (ineligible ones are skipped but keep their place), undo of the last action using the student's array stack, and admin capacity changes that fill new seats from the waitlist.
 - **Day 5:** Prerequisite planner (`src/core/Planner.cpp`) and graph algorithms. Adding a prerequisite that would create a loop is now refused, with the loop in the message. Students get the prerequisite tree of a course (each course marked passed / taking now / not passed), an eligibility check listing what is still needed and in which order, the courses they can take now, and a semester-by-semester plan for the rest of the degree or up to one target course. Admin gets the cycle check, the curriculum order and the impact of failing a course (in the sample data, failing CS102 delays 13 courses, 40 credits).
+- **Day 6:** Sorting and reports (`src/ds/Sorting.h`, `src/core/Reports.cpp`). Merge, insertion and bubble sort from the class files as templates (merge sort no longer uses variable-length arrays; bubble sort stops early when a pass makes no swap). Reports: merit list by CGPA (equal CGPAs share a rank), most demanded courses (registered + waitlisted), full sections, and class lists in registration order, latest first or by name. Transcripts as text and saved to a file. Faculty grade entry moves the course to the transcript (only the course's teacher can grade it). Admin can delete students (freed seats go to the waitlist), delete faculty once their courses have another teacher, and change a course's teacher.

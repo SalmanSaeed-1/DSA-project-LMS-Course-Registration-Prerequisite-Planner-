@@ -51,5 +51,6 @@ void runGraphTests();
 void runCoreTests();
 void runRegistrationTests();
 void runPlannerTests();
+void runReportsTests();
 
 #endif // TEST_UTIL_H

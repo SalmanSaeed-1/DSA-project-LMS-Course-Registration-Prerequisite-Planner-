@@ -1,8 +1,11 @@
 #include "core/Registration.h"
 
 #include "core/Course.h"
+#include "core/Grades.h"
 #include "core/Student.h"
+#include "core/TextUtil.h"
 #include "core/University.h"
+#include "core/User.h"
 
 namespace {
 
@@ -342,5 +345,90 @@ ActionResult Registration::changeCapacity(const std::string& courseCode, int new
                                        std::to_string(oldCapacity) + " to " +
                                        std::to_string(newCapacity) + ".",
                                    fillFreeSeats(*course));
+    return result;
+}
+
+ActionResult Registration::deleteStudent(const std::string& regNo) {
+    ActionResult result;
+    Student* student = university.findStudent(regNo);
+    if (student == nullptr) {
+        result.message = "No student with registration number " +
+                         University::normalizeRegNo(regNo) + ".";
+        return result;
+    }
+    std::string description = describeStudent(*student);
+
+    // Leave every waitlist first, so the student is not promoted into a seat
+    // freed below.
+    while (!student->waitlisted.isEmpty()) {
+        std::string code = student->waitlisted.getHead()->data;
+        student->waitlisted.deleteAtHead();
+        Course* course = university.findCourse(code);
+        if (course != nullptr) course->waitlist.remove(student->regNo);
+    }
+
+    std::string moved;
+    while (!student->enrolled.isEmpty()) {
+        std::string code = student->enrolled.getHead()->data;
+        student->enrolled.deleteAtHead();
+        Course* course = university.findCourse(code);
+        if (course != nullptr) {
+            course->roster.removeValue(student->regNo);
+            moved = joinSentences(moved, fillFreeSeats(*course));
+        }
+    }
+
+    std::string error;
+    if (!university.removeStudent(student->regNo, error)) {
+        result.message = error;
+        return result;
+    }
+    result.outcome = Outcome::Done;
+    result.message = joinSentences("Deleted student " + description + ".", moved);
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// Faculty action
+// ---------------------------------------------------------------------------
+
+ActionResult Registration::enterGrade(const std::string& teacherName,
+                                      const std::string& courseCode, const std::string& regNo,
+                                      const std::string& gradeIn) {
+    ActionResult result;
+    User* teacher = university.findUser(teacherName);
+    if (teacher == nullptr || teacher->role != Role::Faculty) {
+        result.message = "Only faculty members can enter grades.";
+        return result;
+    }
+    Student* student = nullptr;
+    Course* course = nullptr;
+    if (!lookUp(regNo, courseCode, student, course, result)) {
+        return result;
+    }
+    if (course->teacher != teacher->username) {
+        result.message = "You do not teach " + course->code + ".";
+        return result;
+    }
+    if (!student->isEnrolled(course->code)) {
+        result.message = describeStudent(*student) + " is not on the class list of " +
+                         course->code + ".";
+        return result;
+    }
+    std::string grade = toUpper(trim(gradeIn));
+    if (!isValidGrade(grade)) {
+        result.message = "'" + grade + "' is not a valid grade. Use A, A-, B+, B, B-, C+, C, "
+                         "C-, D+, D or F.";
+        return result;
+    }
+
+    unenroll(*student, *course);
+    student->transcript.insertAtTail(TranscriptEntry{course->code, grade, course->credits});
+    result.outcome = Outcome::Done;
+    result.message = "Grade " + grade + " entered for " + describeStudent(*student) + " in " +
+                     course->code + ".";
+    if (!isPassingGrade(grade)) {
+        result.message += " The course was failed and can be taken again.";
+    }
     return result;
 }

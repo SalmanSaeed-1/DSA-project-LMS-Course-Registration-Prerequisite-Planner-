@@ -11,6 +11,7 @@ int main() {
     runCoreTests();
     runRegistrationTests();
     runPlannerTests();
+    runReportsTests();
 
     std::cout << "\n" << (testChecks - testFailures) << "/" << testChecks
               << " checks passed\n";

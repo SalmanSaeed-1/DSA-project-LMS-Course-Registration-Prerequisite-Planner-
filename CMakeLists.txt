@@ -25,6 +25,7 @@ add_library(lms_core STATIC
     src/ds/LinkedQueue.h
     src/ds/LinkedStack.h
     src/ds/SinglyLinkedList.h
+    src/ds/Sorting.h
     src/core/Course.h
     src/core/DataStore.h
     src/core/DataStore.cpp
@@ -34,6 +35,8 @@ add_library(lms_core STATIC
     src/core/Planner.cpp
     src/core/Registration.h
     src/core/Registration.cpp
+    src/core/Reports.h
+    src/core/Reports.cpp
     src/core/Student.h
     src/core/Student.cpp
     src/core/TextUtil.h
@@ -59,6 +62,7 @@ if(LMS_BUILD_TESTS)
         tests/test_core.cpp
         tests/test_registration.cpp
         tests/test_planner.cpp
+        tests/test_reports.cpp
     )
     target_link_libraries(lms_tests PRIVATE lms_core)
     target_compile_options(lms_tests PRIVATE ${LMS_WARNINGS})

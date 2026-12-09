@@ -115,6 +115,44 @@ Student* University::findStudent(const std::string& regNo) const {
     return student == nullptr ? nullptr : *student;
 }
 
+bool University::removeStudent(const std::string& regNoIn, std::string& error) {
+    std::string regNo = normalizeRegNo(regNoIn);
+    Student* student = findStudent(regNo);
+    if (student == nullptr) {
+        error = "No student with registration number " + regNo + ".";
+        return false;
+    }
+    if (!student->enrolled.isEmpty() || !student->waitlisted.isEmpty()) {
+        error = student->name + " is still registered or waitlisted for courses.";
+        return false;
+    }
+    studentByRegNo.remove(regNo);
+    delete student;
+    return true;
+}
+
+bool University::removeFaculty(const std::string& usernameIn, std::string& error) {
+    std::string username = normalizeUsername(usernameIn);
+    User* user = findUser(username);
+    if (user == nullptr || user->role != Role::Faculty) {
+        error = "'" + username + "' is not a faculty member.";
+        return false;
+    }
+    if (!user->courses.isEmpty()) {
+        std::string codes;
+        for (auto* node = user->courses.getHead(); node != nullptr; node = node->next) {
+            if (!codes.empty()) codes += ", ";
+            codes += node->data;
+        }
+        error = user->name + " still teaches " + codes +
+                ". Give these courses to another teacher first.";
+        return false;
+    }
+    userByName.remove(username);
+    delete user;
+    return true;
+}
+
 int University::countUsers(Role role) const {
     int count = 0;
     userByName.forEach([&](const std::string&, User* user) {
@@ -191,6 +229,31 @@ Course* University::addCourse(const std::string& codeIn, const std::string& titl
 Course* University::findCourse(const std::string& code) const {
     Course* const* course = courseByCode.find(normalizeCode(code));
     return course == nullptr ? nullptr : *course;
+}
+
+bool University::setTeacher(const std::string& courseCode, const std::string& usernameIn,
+                            std::string& error) {
+    Course* course = findCourse(courseCode);
+    if (course == nullptr) {
+        error = "No course with code " + normalizeCode(courseCode) + ".";
+        return false;
+    }
+    std::string username = normalizeUsername(usernameIn);
+    User* teacher = findUser(username);
+    if (teacher == nullptr || teacher->role != Role::Faculty) {
+        error = "'" + username + "' is not a faculty member.";
+        return false;
+    }
+    if (course->teacher == username) {
+        return true;
+    }
+    User* oldTeacher = findUser(course->teacher);
+    if (oldTeacher != nullptr) {
+        oldTeacher->courses.removeValue(course->code);
+    }
+    teacher->courses.insertAtTail(course->code);
+    course->teacher = username;
+    return true;
 }
 
 // ---------------------------------------------------------------------------

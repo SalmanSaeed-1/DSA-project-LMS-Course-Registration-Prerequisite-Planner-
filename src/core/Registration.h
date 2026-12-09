@@ -16,6 +16,12 @@
 //                   leave action, popped from the student's undo stack.
 //   capacity        Admin changes the number of seats; new seats are filled
 //                   from the waitlist.
+//   grade entry     The course's teacher gives a student a grade: the course
+//                   moves from the student's current courses to the
+//                   transcript, and the student leaves the class list.
+//   delete student  Admin removes a student: they leave every class list and
+//                   waitlist (freed seats go to the waitlist) and the record
+//                   is deleted.
 //
 // Every action returns an ActionResult with a message ready to show the user.
 
@@ -66,6 +72,16 @@ public:
     // Admin: set the number of seats. Cannot go below the students already
     // registered; extra seats are filled from the waitlist.
     ActionResult changeCapacity(const std::string& courseCode, int newCapacity);
+
+    // Admin: delete a student, taking them off every class list and waitlist
+    // first. Freed seats are filled from the waitlists.
+    ActionResult deleteStudent(const std::string& regNo);
+
+    // Faculty: grade a student on the class list of a course the teacher
+    // teaches. Grading is done at the end of the semester, so the seat the
+    // student leaves is NOT offered to the waitlist.
+    ActionResult enterGrade(const std::string& teacher, const std::string& courseCode,
+                            const std::string& regNo, const std::string& grade);
 
     void checkEligibility(const Student& student, const Course& course, Eligibility& out) const;
 
