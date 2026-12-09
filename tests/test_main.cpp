@@ -10,6 +10,7 @@ int main() {
     runGraphTests();
     runCoreTests();
     runRegistrationTests();
+    runPlannerTests();
 
     std::cout << "\n" << (testChecks - testFailures) << "/" << testChecks
               << " checks passed\n";

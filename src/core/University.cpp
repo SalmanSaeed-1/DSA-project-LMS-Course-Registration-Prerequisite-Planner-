@@ -218,6 +218,21 @@ bool University::addPrerequisite(const std::string& courseIn, const std::string&
         error = prerequisite + " is already a prerequisite of " + course + ".";
         return false;
     }
+
+    // Cycle check (DFS): if the prerequisite already needs the course, directly
+    // or through other courses, the new edge would close a loop and nobody
+    // could ever take any course in it.
+    SinglyLinkedList<int> path;
+    if (graph.findPath(graph.indexOf(prerequisite), graph.indexOf(course), path)) {
+        std::string loop = course + " needs " + prerequisite;
+        for (auto* node = path.getHead()->next; node != nullptr; node = node->next) {
+            loop += ", which needs " + graph.codeOf(node->data);
+        }
+        error = "Cannot add " + prerequisite + " as a prerequisite of " + course +
+                ": it would create a loop (" + loop + ").";
+        return false;
+    }
+
     graph.addEdge(course, prerequisite);
     return true;
 }

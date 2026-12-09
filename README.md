@@ -11,7 +11,8 @@ All data structures are implemented from scratch, without C++ library containers
 ```
 src/
   ds/          data structures (from scratch, templates)
-  core/        project logic: courses, students, users, grades, file storage
+  core/        project logic: courses, students, users, grades, file storage,
+               registration rules and the prerequisite planner
   gui/         Qt windows
   main.cpp     loads the data and starts the GUI
 data/          sample data (text files, one record per line, fields separated by |)
@@ -39,12 +40,26 @@ The sample data has 25 courses of a BS AI program, 26 prerequisites, 5 faculty, 
 | Singly linked list | `src/ds/SinglyLinkedList.h` | Transcripts, current-semester courses |
 | Doubly linked list | `src/ds/DoublyLinkedList.h` | Class lists (forward and backward) |
 | Stack (array) | `src/ds/ArrayStack.h` | Undo of add / drop |
-| Stack (linked list) | `src/ds/LinkedStack.h` | DFS topological sort |
-| Queue (circular array) | `src/ds/CircularQueue.h` | BFS and Kahn's algorithm |
+| Stack (linked list) | `src/ds/LinkedStack.h` | DFS topological sort (curriculum order) |
+| Queue (circular array) | `src/ds/CircularQueue.h` | BFS (impact of failing) and Kahn's algorithm (semester plan) |
 | Queue (linked list) | `src/ds/LinkedQueue.h` | Course waitlists |
 | Hash map (chaining) | `src/ds/HashMap.h` | Students, users, course code lookup |
 | Binary search tree | `src/ds/BST.h` | Course catalogue sorted by code, department search |
 | Graph (adjacency lists) | `src/ds/Graph.h` | Course prerequisites |
+
+## Graph algorithms
+
+| Algorithm | Where | Used for |
+|---|---|---|
+| Recursive DFS (path search) | `Graph::findPath` | Refusing a prerequisite that would create a loop |
+| Recursive DFS (three colours) | `Graph::findCycle` | Admin cycle check |
+| DFS topological sort + linked-list stack | `Graph::topologicalSortDFS` | Curriculum order |
+| BFS + circular-array queue | `Graph::dependentsBFS` | Impact of failing a course |
+| Recursive DFS | `Planner::prerequisiteTree` | Prerequisite tree marked passed / taking now / not passed |
+| Recursive DFS (post-order) | `Planner::checkCourse` | Courses still needed before a course, in order |
+| Kahn's algorithm + circular-array queue | `Planner::planSemesters` | Semester-by-semester plan, at most 18 credits a semester |
+
+All of them run in O(V + E) time, where V is the number of courses and E the number of prerequisites.
 
 ## Building (Windows, MSYS2 UCRT64)
 
@@ -66,3 +81,4 @@ The project can also be opened in Qt Creator by opening `CMakeLists.txt`.
 - **Day 2:** Hash map with chaining (rehashes at load factor 0.75), binary search tree for the course catalogue with prefix search by department, and the prerequisite graph with adjacency lists in both directions. Tests split into one file per area.
 - **Day 3:** Core model: courses (class list as doubly linked list, waitlist as queue), students (enrolled and waitlisted courses, transcript, CGPA with retakes), faculty and admin accounts, grade table (array + linear search). `University` keeps the hash maps, catalogue BST and prerequisite graph in step. All data is saved to and loaded from text files, with sample data and tests that check the sample data follows the registration rules.
 - **Day 4:** Registration logic (`src/core/Registration.cpp`): eligibility check (prerequisites from the graph, already passed / registered / waitlisted, 18-credit limit), registration or waitlist with position, drop, leave waitlist, automatic promotion of the first eligible waitlisted student (ineligible ones are skipped but keep their place), undo of the last action using the student's array stack, and admin capacity changes that fill new seats from the waitlist.
+- **Day 5:** Prerequisite planner (`src/core/Planner.cpp`) and graph algorithms. Adding a prerequisite that would create a loop is now refused, with the loop in the message. Students get the prerequisite tree of a course (each course marked passed / taking now / not passed), an eligibility check listing what is still needed and in which order, the courses they can take now, and a semester-by-semester plan for the rest of the degree or up to one target course. Admin gets the cycle check, the curriculum order and the impact of failing a course (in the sample data, failing CS102 delays 13 courses, 40 credits).

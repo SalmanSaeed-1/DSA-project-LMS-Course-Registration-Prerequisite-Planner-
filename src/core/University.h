@@ -60,6 +60,8 @@ public:
     const BST<std::string, Course*>& catalogue() const { return catalogueTree; }
 
     // ---- Prerequisites ----------------------------------------------------
+    // Refused if either course is missing, it is the same course, the edge
+    // already exists, or it would create a loop of prerequisites.
     bool addPrerequisite(const std::string& course, const std::string& prerequisite,
                          std::string& error);
     const Graph& prerequisites() const { return graph; }

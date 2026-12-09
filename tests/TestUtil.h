@@ -50,5 +50,6 @@ void runLookupStructureTests();
 void runGraphTests();
 void runCoreTests();
 void runRegistrationTests();
+void runPlannerTests();
 
 #endif // TEST_UTIL_H

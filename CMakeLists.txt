@@ -30,6 +30,8 @@ add_library(lms_core STATIC
     src/core/DataStore.cpp
     src/core/Grades.h
     src/core/Grades.cpp
+    src/core/Planner.h
+    src/core/Planner.cpp
     src/core/Registration.h
     src/core/Registration.cpp
     src/core/Student.h
@@ -56,6 +58,7 @@ if(LMS_BUILD_TESTS)
         tests/test_graph.cpp
         tests/test_core.cpp
         tests/test_registration.cpp
+        tests/test_planner.cpp
     )
     target_link_libraries(lms_tests PRIVATE lms_core)
     target_compile_options(lms_tests PRIVATE ${LMS_WARNINGS})
