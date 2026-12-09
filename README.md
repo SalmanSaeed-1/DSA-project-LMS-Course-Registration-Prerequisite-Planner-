@@ -13,7 +13,7 @@ src/
   ds/          data structures (from scratch, templates)
   core/        project logic: courses, students, users, grades, file storage,
                registration rules and the prerequisite planner
-  gui/         Qt windows
+  gui/         Qt windows: login, student, faculty and admin pages
   main.cpp     loads the data and starts the GUI
 data/          sample data (text files, one record per line, fields separated by |)
 tests/         console tests (lms_tests), one file per area
@@ -81,6 +81,18 @@ ctest --test-dir build --output-on-failure
 
 The project can also be opened in Qt Creator by opening `CMakeLists.txt`.
 
+## Using the program
+
+Log in with a role and an ID; there are no passwords. Sample accounts: student `2024101` (Ali Raza), faculty `dr.ayesha`, admin `admin`.
+
+| Role | Pages |
+|---|---|
+| Student | **Course catalogue:** search by department, see for each course whether you can register, register or join the waitlist, check eligibility. **My courses:** drop a course, leave a waitlist. **Transcript:** grades and CGPA, save to a file. **Planner:** prerequisite tree, what is still needed, semester plan. **Undo last action** in the top bar. |
+| Faculty | Class list of each course you teach (registration order, latest first or by name), the waitlist, and grade entry. |
+| Admin | **Courses:** add a course, change seats or teacher, add a prerequisite. **Students / Faculty:** add and delete. **Reports:** merit list, most demanded courses, full sections. **Prerequisite graph:** cycle check, curriculum order, impact of failing a course, prerequisite tree. |
+
+The program works on its own copy of the data in `build/data`, copied from `data/` the first time it runs, so the sample data in `data/` stays as it is. Everything is saved when you log out or close the window. Saved transcripts go to `build/data/exports`. To start again from the sample data, close the program and delete `build/data`.
+
 ## Progress
 
 - **Day 1:** CMake + Qt project skeleton, main window, and the basic data structures (singly and doubly linked lists, array and linked-list stacks, circular-array and linked-list queues) with console tests.
@@ -89,3 +101,4 @@ The project can also be opened in Qt Creator by opening `CMakeLists.txt`.
 - **Day 4:** Registration logic (`src/core/Registration.cpp`): eligibility check (prerequisites from the graph, already passed / registered / waitlisted, 18-credit limit), registration or waitlist with position, drop, leave waitlist, automatic promotion of the first eligible waitlisted student (ineligible ones are skipped but keep their place), undo of the last action using the student's array stack, and admin capacity changes that fill new seats from the waitlist.
 - **Day 5:** Prerequisite planner (`src/core/Planner.cpp`) and graph algorithms. Adding a prerequisite that would create a loop is now refused, with the loop in the message. Students get the prerequisite tree of a course (each course marked passed / taking now / not passed), an eligibility check listing what is still needed and in which order, the courses they can take now, and a semester-by-semester plan for the rest of the degree or up to one target course. Admin gets the cycle check, the curriculum order and the impact of failing a course (in the sample data, failing CS102 delays 13 courses, 40 credits).
 - **Day 6:** Sorting and reports (`src/ds/Sorting.h`, `src/core/Reports.cpp`). Merge, insertion and bubble sort from the class files as templates (merge sort no longer uses variable-length arrays; bubble sort stops early when a pass makes no swap). Reports: merit list by CGPA (equal CGPAs share a rank), most demanded courses (registered + waitlisted), full sections, and class lists in registration order, latest first or by name. Transcripts as text and saved to a file. Faculty grade entry moves the course to the transcript (only the course's teacher can grade it). Admin can delete students (freed seats go to the waitlist), delete faculty once their courses have another teacher, and change a course's teacher.
+- **Day 7:** Qt GUI (`src/gui/`). Login page by role, then a page for each role: the student page (catalogue with search and a status for each course, my courses, transcript, planner with the prerequisite tree in colour and the semester plan, undo), the faculty page (class lists in three orders, waitlist, grade entry) and the admin page (courses, students, faculty, reports, prerequisite graph). The GUI only calls the core classes; every rule stays in `src/core`. Data is saved on logout and when the window is closed; if a file cannot be loaded, the program stops instead of saving over it.

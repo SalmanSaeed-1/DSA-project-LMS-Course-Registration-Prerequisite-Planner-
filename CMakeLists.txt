@@ -82,9 +82,23 @@ if(LMS_BUILD_GUI)
 
     qt_add_executable(LMSPlanner WIN32
         src/main.cpp
+        src/gui/AdminPage.h
+        src/gui/AdminPage.cpp
+        src/gui/FacultyPage.h
+        src/gui/FacultyPage.cpp
+        src/gui/GuiUtil.h
+        src/gui/GuiUtil.cpp
+        src/gui/LoginPage.h
+        src/gui/LoginPage.cpp
         src/gui/MainWindow.h
         src/gui/MainWindow.cpp
+        src/gui/StudentPage.h
+        src/gui/StudentPage.cpp
     )
     target_link_libraries(LMSPlanner PRIVATE lms_core Qt6::Widgets)
     target_compile_options(LMSPlanner PRIVATE ${LMS_WARNINGS})
+    # The sample data is copied next to the program on its first run.
+    target_compile_definitions(LMSPlanner PRIVATE
+        LMS_SAMPLE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+    )
 endif()

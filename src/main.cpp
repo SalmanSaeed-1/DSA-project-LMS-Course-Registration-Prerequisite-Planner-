@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QDir>
+#include <QFile>
 #include <QMessageBox>
 
 #include <string>
@@ -8,22 +9,30 @@
 #include "core/University.h"
 #include "gui/MainWindow.h"
 
-// The data folder is looked for next to the program, one level up (when the
-// program runs from build/), and in the current folder. If none exists, a
-// "data" folder next to the program is used and created on the first save.
-static QString findDataFolder() {
+// The program works on its own copy of the data, in a "data" folder next to
+// the program. The first time it runs, the sample data from the project's
+// data/ folder is copied there. This keeps the sample files (which the tests
+// check) unchanged; delete the copy to start again from the sample data.
+static QString prepareDataFolder() {
     QDir programDir(QCoreApplication::applicationDirPath());
-    const QString candidates[] = {
-        programDir.filePath("data"),
-        programDir.filePath("../data"),
-        QDir::current().filePath("data"),
-    };
-    for (const QString& path : candidates) {
-        if (QDir(path).exists()) {
-            return QDir(path).absolutePath();
+    QString working = programDir.filePath("data");
+    if (QDir(working).exists()) {
+        return QDir(working).absolutePath();
+    }
+
+    QDir().mkpath(working);
+#ifdef LMS_SAMPLE_DATA_DIR
+    QDir sample(QStringLiteral(LMS_SAMPLE_DATA_DIR));
+    if (sample.exists()) {
+        const char* const files[] = {"users.txt",       "students.txt",    "courses.txt",
+                                     "prerequisites.txt", "enrollments.txt", "waitlists.txt",
+                                     "transcripts.txt"};
+        for (const char* name : files) {
+            QFile::copy(sample.filePath(name), QDir(working).filePath(name));
         }
     }
-    return programDir.filePath("data");
+#endif
+    return QDir(working).absolutePath();
 }
 
 int main(int argc, char* argv[]) {
@@ -31,16 +40,25 @@ int main(int argc, char* argv[]) {
     QApplication::setApplicationName("LMS Planner");
 
     University university;
-    QString dataFolder = findDataFolder();
+    QString dataFolder = prepareDataFolder();
     std::string error;
     if (!DataStore::load(university, dataFolder.toStdString(), error)) {
+        // Do not continue: saving later would overwrite the files with
+        // whatever was loaded before the error.
         QMessageBox::critical(nullptr, "Could not load data",
                               "The data in " + dataFolder + " could not be loaded:\n\n" +
-                                  QString::fromStdString(error));
+                                  QString::fromStdString(error) +
+                                  "\n\nFix the file (or delete the folder to start again "
+                                  "from the sample data) and run the program again.");
+        return 1;
+    }
+
+    // Without any admin account nobody could manage the system.
+    if (university.countUsers(Role::Admin) == 0) {
+        university.addAdmin("admin", "Administrator", error);
     }
 
     MainWindow window(university, dataFolder);
     window.show();
-
     return app.exec();
 }
