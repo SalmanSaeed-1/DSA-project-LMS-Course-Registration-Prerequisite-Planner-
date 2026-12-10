@@ -10,7 +10,7 @@
 
 class QComboBox;
 class QLabel;
-class QLineEdit;
+class QPushButton;
 class QSpinBox;
 class QTableWidget;
 class QTreeWidget;
@@ -23,8 +23,8 @@ class University;
 //   Faculty       add and delete faculty
 //   Reports       merit list (merge sort), most demanded courses (insertion
 //                 sort), full sections
-//   Prerequisites cycle check (DFS), curriculum order (DFS topological sort),
-//                 impact of failing (BFS), prerequisite tree (DFS)
+//   Prerequisite graph  cycle check (DFS), curriculum order (DFS topological
+//                 sort), impact of failing (BFS), prerequisite tree (DFS)
 class AdminPage : public QWidget {
     Q_OBJECT
 
@@ -45,6 +45,8 @@ private:
     void fillReports();
     void fillCombos();
     void selectedCourseChanged();
+    void selectedStudentChanged();
+    void selectedFacultyChanged();
     void showCurriculum();
     void showImpact();
     void showTree();
@@ -66,30 +68,26 @@ private:
 
     // Courses tab
     QTableWidget* courseTable;
-    QLineEdit* newCode;
-    QLineEdit* newTitle;
-    QSpinBox* newCredits;
-    QSpinBox* newCapacity;
-    QComboBox* newTeacher;
-    QLabel* selectedLabel;
+    QLabel* selectedTitle;
+    QLabel* selectedInfo;
+    QWidget* editBox;   // the controls below, shown when a course is selected
     QSpinBox* capacityBox;
     QComboBox* teacherBox;
     QComboBox* prerequisiteBox;
 
     // Students and faculty tabs
     QTableWidget* studentTable;
-    QLineEdit* newRegNo;
-    QLineEdit* newStudentName;
+    QPushButton* deleteStudentButton;
     QTableWidget* facultyTable;
-    QLineEdit* newUsername;
-    QLineEdit* newFacultyName;
+    QPushButton* deleteFacultyButton;
 
     // Reports tab
     QTableWidget* meritTable;
     QTableWidget* demandTable;
     QTableWidget* fullTable;
+    QLabel* fullEmpty;
 
-    // Prerequisites tab
+    // Prerequisite graph tab
     QLabel* cycleLabel;
     QTableWidget* curriculumTable;
     QComboBox* impactBox;

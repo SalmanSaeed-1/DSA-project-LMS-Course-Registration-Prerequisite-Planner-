@@ -1,13 +1,35 @@
 #include "LoginPage.h"
 
-#include <QComboBox>
+#include <QButtonGroup>
 #include <QFont>
-#include <QFormLayout>
 #include <QFrame>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QVBoxLayout>
+
+#include "GuiUtil.h"
+
+using namespace gui;
+
+namespace {
+
+// For each role: the field's label, its placeholder and a sample account.
+struct RoleText {
+    const char* field;
+    const char* placeholder;
+    const char* sample;
+    const char* sampleName;
+};
+
+const RoleText ROLE_TEXT[] = {
+    {"Registration number", "e.g. 2024101", "2024101", "Ali Raza, a student"},
+    {"Username", "e.g. dr.ayesha", "dr.ayesha", "Dr. Ayesha Malik, a teacher"},
+    {"Username", "e.g. admin", "admin", "the administrator"},
+};
+
+}  // namespace
 
 LoginPage::LoginPage(const QString& summary, QWidget* parent) : QWidget(parent) {
     QLabel* title = new QLabel("Course Registration & Prerequisite Planner");
@@ -17,85 +39,124 @@ LoginPage::LoginPage(const QString& summary, QWidget* parent) : QWidget(parent) 
     title->setFont(titleFont);
     title->setAlignment(Qt::AlignCenter);
 
-    QLabel* subtitle = new QLabel("CS-214 Data Structures & Algorithms - Semester Project");
+    QLabel* subtitle = makeMuted("CS-214 Data Structures & Algorithms - Semester Project");
     subtitle->setAlignment(Qt::AlignCenter);
 
-    roleBox = new QComboBox;
-    roleBox->addItem("Student");
-    roleBox->addItem("Faculty");
-    roleBox->addItem("Admin");
+    // The login card.
+    QLabel* cardTitle = makeTitle("Log in");
+    QLabel* cardText = makeMuted("Choose who you are, then enter your ID. "
+                                 "There are no passwords in this project.");
+
+    roleGroup = new QButtonGroup(this);
+    QHBoxLayout* roleRow = new QHBoxLayout;
+    roleRow->setSpacing(6);
+    const char* const roles[] = {"Student", "Faculty", "Admin"};
+    for (int i = 0; i < 3; i++) {
+        QPushButton* button = makeButton(roles[i], "segment");
+        button->setCheckable(true);
+        roleGroup->addButton(button, i);
+        roleRow->addWidget(button);
+    }
+    roleGroup->button(0)->setChecked(true);
 
     idLabel = new QLabel;
+    QFont boldFont = idLabel->font();
+    boldFont.setBold(true);
+    idLabel->setFont(boldFont);
+    QLabel* roleLabel = new QLabel("I am a");
+    roleLabel->setFont(boldFont);
+
     idField = new QLineEdit;
-    idField->setMinimumWidth(220);
+    errorLabel = makeMessage();
+    errorLabel->hide();
 
-    QPushButton* loginButton = new QPushButton("Log in");
-    loginButton->setDefault(true);
+    QPushButton* loginButton = makeButton("Log in", "primary");
+    loginButton->setMinimumHeight(36);
 
-    errorLabel = new QLabel;
-    errorLabel->setStyleSheet("color: #c62828;");
-    errorLabel->setWordWrap(true);
+    sampleLabel = makeMuted();
+    sampleLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
 
-    QFormLayout* form = new QFormLayout;
-    form->addRow("Log in as", roleBox);
-    form->addRow(idLabel, idField);
-    form->addRow(QString(), loginButton);
-    form->addRow(QString(), errorLabel);
+    QVBoxLayout* cardLayout = new QVBoxLayout;
+    cardLayout->setContentsMargins(28, 24, 28, 24);
+    cardLayout->setSpacing(8);
+    cardLayout->addWidget(cardTitle);
+    cardLayout->addWidget(cardText);
+    cardLayout->addSpacing(8);
+    cardLayout->addWidget(roleLabel);
+    cardLayout->addLayout(roleRow);
+    cardLayout->addSpacing(6);
+    cardLayout->addWidget(idLabel);
+    cardLayout->addWidget(idField);
+    cardLayout->addWidget(errorLabel);
+    cardLayout->addSpacing(6);
+    cardLayout->addWidget(loginButton);
+    cardLayout->addWidget(sampleLabel);
 
-    QFrame* box = new QFrame;
-    box->setFrameShape(QFrame::StyledPanel);
-    box->setLayout(form);
-    box->setMaximumWidth(460);
+    QFrame* card = makeCard(cardLayout);
+    card->setFixedWidth(420);
 
-    QLabel* hint = new QLabel("Sample accounts: student 2024101, faculty dr.ayesha, admin admin");
-    hint->setAlignment(Qt::AlignCenter);
-    hint->setStyleSheet("color: gray;");
-
-    summaryLabel = new QLabel(summary);
+    summaryLabel = makeMuted(summary);
     summaryLabel->setAlignment(Qt::AlignCenter);
-    summaryLabel->setStyleSheet("color: gray;");
+
+    // Centred with stretches, not an alignment flag: with an alignment flag
+    // the layout ignores the height that word-wrapped labels need.
+    QHBoxLayout* cardRow = new QHBoxLayout;
+    cardRow->addStretch();
+    cardRow->addWidget(card);
+    cardRow->addStretch();
 
     QVBoxLayout* layout = new QVBoxLayout(this);
     layout->addStretch();
     layout->addWidget(title);
     layout->addWidget(subtitle);
-    layout->addSpacing(24);
-    layout->addWidget(box, 0, Qt::AlignHCenter);
+    layout->addSpacing(20);
+    layout->addLayout(cardRow);
     layout->addSpacing(12);
-    layout->addWidget(hint);
     layout->addWidget(summaryLabel);
     layout->addStretch();
 
-    connect(roleBox, &QComboBox::currentIndexChanged, this, [this] { updateFieldLabel(); });
+    connect(roleGroup, &QButtonGroup::idClicked, this, [this] { updateForRole(); });
     connect(loginButton, &QPushButton::clicked, this, [this] { submit(); });
     connect(idField, &QLineEdit::returnPressed, this, [this] { submit(); });
-    updateFieldLabel();
+    connect(sampleLabel, &QLabel::linkActivated, this, [this] {
+        idField->setText(ROLE_TEXT[role()].sample);
+        idField->setFocus();
+    });
+    updateForRole();
 }
 
-void LoginPage::updateFieldLabel() {
-    bool student = roleBox->currentIndex() == 0;
-    idLabel->setText(student ? "Registration number" : "Username");
-    idField->setPlaceholderText(student ? "e.g. 2024101" : "e.g. dr.ayesha");
-    errorLabel->clear();
+int LoginPage::role() const { return roleGroup->checkedId() < 0 ? 0 : roleGroup->checkedId(); }
+
+void LoginPage::updateForRole() {
+    const RoleText& text = ROLE_TEXT[role()];
+    idLabel->setText(text.field);
+    idField->setPlaceholderText(text.placeholder);
+    sampleLabel->setText(QString("Sample account: <a href='fill'>%1</a> (%2). Click it to fill "
+                                 "the field.")
+                             .arg(text.sample, text.sampleName));
+    errorLabel->hide();
+    idField->setFocus();
 }
 
 void LoginPage::submit() {
-    errorLabel->clear();
+    errorLabel->hide();
     QString id = idField->text().trimmed();
     if (id.isEmpty()) {
-        showError(roleBox->currentIndex() == 0 ? "Enter your registration number."
-                                                : "Enter your username.");
+        showError(role() == 0 ? "Enter your registration number." : "Enter your username.");
         return;
     }
-    emit loginRequested(roleBox->currentIndex(), id);
+    emit loginRequested(role(), id);
 }
 
 void LoginPage::reset() {
     idField->clear();
-    errorLabel->clear();
+    errorLabel->hide();
     idField->setFocus();
 }
 
-void LoginPage::showError(const QString& message) { errorLabel->setText(message); }
+void LoginPage::showError(const QString& message) {
+    setMessage(errorLabel, message, Tone::Bad);
+    errorLabel->show();
+}
 
 void LoginPage::setSummary(const QString& summary) { summaryLabel->setText(summary); }

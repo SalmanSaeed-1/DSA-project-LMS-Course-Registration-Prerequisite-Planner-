@@ -13,7 +13,8 @@ src/
   ds/          data structures (from scratch, templates)
   core/        project logic: courses, students, users, grades, file storage,
                registration rules and the prerequisite planner
-  gui/         Qt windows: login, student, faculty and admin pages
+  gui/         Qt windows: login, student, faculty and admin pages, and the
+               theme (Theme.cpp: colours and style sheet)
   main.cpp     loads the data and starts the GUI
 data/          sample data (text files, one record per line, fields separated by |)
 tests/         console tests (lms_tests), one file per area
@@ -83,13 +84,15 @@ The project can also be opened in Qt Creator by opening `CMakeLists.txt`.
 
 ## Using the program
 
-Log in with a role and an ID; there are no passwords. Sample accounts: student `2024101` (Ali Raza), faculty `dr.ayesha`, admin `admin`.
+Choose Student, Faculty or Admin and enter your ID; there are no passwords. Sample accounts: student `2024101` (Ali Raza), faculty `dr.ayesha`, admin `admin`. The login page shows the sample account for the chosen role; click it to fill the field.
+
+Every page starts with a blue box saying how to use it. Main actions are blue buttons, drop and delete are red, and a button stays grey until you have selected what it acts on.
 
 | Role | Pages |
 |---|---|
-| Student | **Course catalogue:** search by department, see for each course whether you can register, register or join the waitlist, check eligibility. **My courses:** drop a course, leave a waitlist. **Transcript:** grades and CGPA, save to a file. **Planner:** prerequisite tree, what is still needed, semester plan. **Undo last action** in the top bar. |
-| Faculty | Class list of each course you teach (registration order, latest first or by name), the waitlist, and grade entry. |
-| Admin | **Courses:** add a course, change seats or teacher, add a prerequisite. **Students / Faculty:** add and delete. **Reports:** merit list, most demanded courses, full sections. **Prerequisite graph:** cycle check, curriculum order, impact of failing a course, prerequisite tree. |
+| Student | Cards at the top: CGPA, credits earned, credits this semester, waitlists. **Register for courses:** search by department; the Status column shows in colour whether you can register (green), the course is full (amber), you cannot yet (red) or it is already yours (blue). Click a course to see its details and the right button: register, join the waitlist, drop or leave. **My courses:** a Drop / Leave button on each row. **Transcript:** grades, CGPA, save to a file. **Degree planner:** prerequisite tree in colour, whether you can take a course, and your semester plan. **Undo my last change** in the top right. |
+| Faculty | Choose your course, see its class list (registration order, latest first or by name) and waitlist. Click a student, pick a grade and press "Give ... to ...". |
+| Admin | **Courses:** add a course (form), and for the selected course change seats or teacher and add a prerequisite. **Students / Faculty:** add (form) and delete. **Reports:** merit list, most demanded courses, full sections. **Prerequisite graph:** impact of failing a course, prerequisite tree, curriculum order, cycle check. |
 
 The program works on its own copy of the data in `build/data`, copied from `data/` the first time it runs, so the sample data in `data/` stays as it is. Everything is saved when you log out or close the window. Saved transcripts go to `build/data/exports`. To start again from the sample data, close the program and delete `build/data`.
 

@@ -25,15 +25,16 @@ protected:
 private:
     void login(int role, const QString& id);
     void logout();
-    void openUserPage(QWidget* page, const QString& who);
+    void openUserPage(QWidget* page, const QString& name, const QString& role);
     bool saveData();
     QString summaryText() const;
 
     University& university;
     QString dataFolder;
 
-    QWidget* topBar;
+    QWidget* userBox;     // name, role and logout button in the top bar
     QLabel* userLabel;
+    QLabel* roleLabel;
     QStackedWidget* pages;
     LoginPage* loginPage;
     QWidget* userPage = nullptr;   // the screen of the user logged in, if any

@@ -3,7 +3,7 @@
 
 #include <QWidget>
 
-class QComboBox;
+class QButtonGroup;
 class QLabel;
 class QLineEdit;
 
@@ -24,13 +24,15 @@ signals:
     void loginRequested(int role, const QString& id);
 
 private:
-    void updateFieldLabel();
+    void updateForRole();
     void submit();
+    int role() const;
 
-    QComboBox* roleBox;
+    QButtonGroup* roleGroup;
     QLabel* idLabel;
     QLineEdit* idField;
     QLabel* errorLabel;
+    QLabel* sampleLabel;
     QLabel* summaryLabel;
 };
 

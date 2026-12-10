@@ -94,6 +94,8 @@ if(LMS_BUILD_GUI)
         src/gui/MainWindow.cpp
         src/gui/StudentPage.h
         src/gui/StudentPage.cpp
+        src/gui/Theme.h
+        src/gui/Theme.cpp
     )
     target_link_libraries(LMSPlanner PRIVATE lms_core Qt6::Widgets)
     target_compile_options(LMSPlanner PRIVATE ${LMS_WARNINGS})

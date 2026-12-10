@@ -2,6 +2,7 @@
 
 #include <QCloseEvent>
 #include <QFont>
+#include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -33,20 +34,40 @@ MainWindow::MainWindow(University& university, const QString& dataFolder, QWidge
     move(free.x() + (free.width() - width) / 2,
          free.y() + qMax(0, (free.height() - height - 40) / 2));
 
-    // Top bar: who is logged in, and the logout button.
-    topBar = new QWidget;
+    // Top bar: the program's name, and after login who is logged in, their
+    // role and the logout button.
+    QFrame* topBar = new QFrame;
+    topBar->setObjectName("banner");
+    QLabel* appName = new QLabel("LMS  |  Course Registration & Prerequisite Planner");
+    QFont appFont = appName->font();
+    appFont.setBold(true);
+    appFont.setPointSize(appFont.pointSize() + 2);
+    appName->setFont(appFont);
+
     userLabel = new QLabel;
-    QFont bold = userLabel->font();
-    bold.setBold(true);
-    bold.setPointSize(bold.pointSize() + 1);
-    userLabel->setFont(bold);
-    QPushButton* logoutButton = new QPushButton("Log out and save");
+    QFont userFont = userLabel->font();
+    userFont.setBold(true);
+    userLabel->setFont(userFont);
+    roleLabel = new QLabel;
+    roleLabel->setObjectName("roleChip");
+    QPushButton* logoutButton = gui::makeButton("Save and log out");
+    logoutButton->setToolTip("Saves all changes to the data files and goes back to the login page");
+
+    userBox = new QWidget;
+    QHBoxLayout* userLayout = new QHBoxLayout(userBox);
+    userLayout->setContentsMargins(0, 0, 0, 0);
+    userLayout->setSpacing(10);
+    userLayout->addWidget(userLabel);
+    userLayout->addWidget(roleLabel);
+    userLayout->addSpacing(8);
+    userLayout->addWidget(logoutButton);
+    userBox->hide();
+
     QHBoxLayout* barLayout = new QHBoxLayout(topBar);
-    barLayout->setContentsMargins(8, 6, 8, 0);
-    barLayout->addWidget(userLabel);
+    barLayout->setContentsMargins(16, 10, 16, 10);
+    barLayout->addWidget(appName);
     barLayout->addStretch();
-    barLayout->addWidget(logoutButton);
-    topBar->hide();
+    barLayout->addWidget(userBox);
 
     loginPage = new LoginPage(summaryText());
     pages = new QStackedWidget;
@@ -55,8 +76,9 @@ MainWindow::MainWindow(University& university, const QString& dataFolder, QWidge
     QWidget* central = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(central);
     layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
     layout->addWidget(topBar);
-    layout->addWidget(pages);
+    layout->addWidget(pages, 1);
     setCentralWidget(central);
 
     statusBar()->showMessage("Data folder: " + dataFolder);
@@ -83,7 +105,7 @@ void MainWindow::login(int role, const QString& id) {
             return;
         }
         openUserPage(new StudentPage(university, *student, dataFolder + "/exports"),
-                     gui::qs(student->name + " (" + student->regNo + ") - Student"));
+                     gui::qs(student->name + "  (" + student->regNo + ")"), "Student");
         return;
     }
 
@@ -95,18 +117,19 @@ void MainWindow::login(int role, const QString& id) {
         return;
     }
     if (wanted == Role::Faculty) {
-        openUserPage(new FacultyPage(university, *user), gui::qs(user->name) + " - Faculty");
+        openUserPage(new FacultyPage(university, *user), gui::qs(user->name), "Faculty");
     } else {
-        openUserPage(new AdminPage(university), gui::qs(user->name) + " - Admin");
+        openUserPage(new AdminPage(university), gui::qs(user->name), "Admin");
     }
 }
 
-void MainWindow::openUserPage(QWidget* page, const QString& who) {
+void MainWindow::openUserPage(QWidget* page, const QString& name, const QString& role) {
     userPage = page;
     pages->addWidget(page);
     pages->setCurrentWidget(page);
-    userLabel->setText(who);
-    topBar->show();
+    userLabel->setText(name);
+    roleLabel->setText(role);
+    userBox->show();
 }
 
 void MainWindow::logout() {
@@ -119,7 +142,7 @@ void MainWindow::logout() {
     pages->removeWidget(userPage);
     userPage->deleteLater();
     userPage = nullptr;
-    topBar->hide();
+    userBox->hide();
     loginPage->setSummary(summaryText());
     loginPage->reset();
     pages->setCurrentWidget(loginPage);

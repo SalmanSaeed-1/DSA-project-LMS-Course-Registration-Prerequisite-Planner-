@@ -1,13 +1,15 @@
 #include "AdminPage.h"
 
 #include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFont>
 #include <QFormLayout>
-#include <QGridLayout>
+#include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSpinBox>
@@ -26,13 +28,6 @@
 using namespace gui;
 
 namespace {
-
-QHBoxLayout* buttonRow(std::initializer_list<QPushButton*> buttons) {
-    QHBoxLayout* row = new QHBoxLayout;
-    for (QPushButton* button : buttons) row->addWidget(button);
-    row->addStretch();
-    return row;
-}
 
 // Faculty members sorted by username (BST in-order).
 void sortedFaculty(const University& university, SinglyLinkedList<User*>& out) {
@@ -56,6 +51,44 @@ void fillFacultyCombo(QComboBox* combo, const University& university) {
     if (index >= 0) combo->setCurrentIndex(index);
 }
 
+// A hint on the left and the main button of the tab on the right.
+QHBoxLayout* topRow(const QString& hint, QPushButton* button) {
+    QHBoxLayout* row = new QHBoxLayout;
+    row->addWidget(makeHint(hint), 1);
+    row->addWidget(button, 0, Qt::AlignVCenter);
+    return row;
+}
+
+QLabel* boldLabel(const QString& text) {
+    QLabel* label = new QLabel(text);
+    QFont font = label->font();
+    font.setBold(true);
+    label->setFont(font);
+    return label;
+}
+
+// OK / Cancel for a form dialog; OK is the blue main button.
+QDialogButtonBox* dialogButtons(QDialog& dialog, const QString& okText) {
+    QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    QPushButton* ok = buttons->button(QDialogButtonBox::Ok);
+    ok->setText(okText);
+    ok->setProperty("kind", "primary");
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    return buttons;
+}
+
+// A table page of the Reports tab: hint above, table below.
+QWidget* reportPage(const QString& hint, QTableWidget* table, QLabel* empty = nullptr) {
+    QWidget* page = new QWidget;
+    QVBoxLayout* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 10, 0, 0);
+    layout->addWidget(makeHint(hint));
+    layout->addWidget(table, 1);
+    if (empty != nullptr) layout->addWidget(empty);
+    return page;
+}
+
 }  // namespace
 
 AdminPage::AdminPage(University& university, QWidget* parent)
@@ -72,6 +105,7 @@ AdminPage::AdminPage(University& university, QWidget* parent)
     tabs->addTab(buildGraphTab(), "Prerequisite graph");
 
     QVBoxLayout* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(16, 8, 16, 8);
     layout->addWidget(tabs);
     refresh();
 }
@@ -81,63 +115,68 @@ AdminPage::AdminPage(University& university, QWidget* parent)
 // ---------------------------------------------------------------------------
 
 QWidget* AdminPage::buildCoursesTab() {
+    QPushButton* addButton = makeButton("+  Add a new course", "primary");
     courseTable = makeTable(
         {"Code", "Title", "Credits", "Seats", "Waitlist", "Teacher", "Prerequisites"});
 
-    newCode = new QLineEdit;
-    newCode->setPlaceholderText("e.g. CS341");
-    newTitle = new QLineEdit;
-    newCredits = new QSpinBox;
-    newCredits->setRange(1, 6);
-    newCredits->setValue(3);
-    newCapacity = new QSpinBox;
-    newCapacity->setRange(1, 500);
-    newCapacity->setValue(40);
-    newTeacher = new QComboBox;
-    QPushButton* addButton = new QPushButton("Add course");
+    // Panel for the selected course.
+    selectedTitle = makeTitle();
+    selectedInfo = makeMuted();
 
-    QFormLayout* addForm = new QFormLayout;
-    addForm->addRow("Code", newCode);
-    addForm->addRow("Title", newTitle);
-    addForm->addRow("Credits", newCredits);
-    addForm->addRow("Seats", newCapacity);
-    addForm->addRow("Teacher", newTeacher);
-    addForm->addRow(QString(), addButton);
-
-    selectedLabel = new QLabel;
     capacityBox = new QSpinBox;
     capacityBox->setRange(1, 500);
+    QPushButton* capacityButton = makeButton("Save");
+    QHBoxLayout* capacityRow = new QHBoxLayout;
+    capacityRow->addWidget(capacityBox, 1);
+    capacityRow->addWidget(capacityButton);
+
     teacherBox = new QComboBox;
+    QPushButton* teacherButton = makeButton("Change");
+    QHBoxLayout* teacherRow = new QHBoxLayout;
+    teacherRow->addWidget(teacherBox, 1);
+    teacherRow->addWidget(teacherButton);
+
     prerequisiteBox = new QComboBox;
-    QPushButton* capacityButton = new QPushButton("Set seats");
-    QPushButton* teacherButton = new QPushButton("Change teacher");
-    QPushButton* prerequisiteButton = new QPushButton("Add prerequisite");
+    QPushButton* prerequisiteButton = makeButton("Add");
+    QHBoxLayout* prerequisiteRow = new QHBoxLayout;
+    prerequisiteRow->addWidget(prerequisiteBox, 1);
+    prerequisiteRow->addWidget(prerequisiteButton);
 
-    QGridLayout* editGrid = new QGridLayout;
-    editGrid->addWidget(selectedLabel, 0, 0, 1, 3);
-    editGrid->addWidget(new QLabel("Seats"), 1, 0);
-    editGrid->addWidget(capacityBox, 1, 1);
-    editGrid->addWidget(capacityButton, 1, 2);
-    editGrid->addWidget(new QLabel("Teacher"), 2, 0);
-    editGrid->addWidget(teacherBox, 2, 1);
-    editGrid->addWidget(teacherButton, 2, 2);
-    editGrid->addWidget(new QLabel("Needs"), 3, 0);
-    editGrid->addWidget(prerequisiteBox, 3, 1);
-    editGrid->addWidget(prerequisiteButton, 3, 2);
-    editGrid->addWidget(makeNote("More seats move students in from the waitlist. A "
-                                 "prerequisite that would create a loop is refused."),
-                        4, 0, 1, 3);
-    editGrid->setColumnStretch(1, 1);
-    editGrid->setRowStretch(5, 1);
+    editBox = new QWidget;
+    QVBoxLayout* editLayout = new QVBoxLayout(editBox);
+    editLayout->setContentsMargins(0, 6, 0, 0);
+    editLayout->addWidget(boldLabel("Number of seats"));
+    editLayout->addLayout(capacityRow);
+    editLayout->addWidget(makeMuted("More seats move waiting students in automatically."));
+    editLayout->addSpacing(8);
+    editLayout->addWidget(boldLabel("Teacher"));
+    editLayout->addLayout(teacherRow);
+    editLayout->addSpacing(8);
+    editLayout->addWidget(boldLabel("Add a prerequisite"));
+    editLayout->addLayout(prerequisiteRow);
+    editLayout->addWidget(makeMuted("A prerequisite that would create a loop is refused."));
 
-    QHBoxLayout* forms = new QHBoxLayout;
-    forms->addWidget(makeGroup("Add a course", addForm));
-    forms->addWidget(makeGroup("Selected course", editGrid), 1);
+    QVBoxLayout* panelLayout = new QVBoxLayout;
+    panelLayout->setContentsMargins(16, 14, 16, 14);
+    panelLayout->addWidget(selectedTitle);
+    panelLayout->addWidget(selectedInfo);
+    panelLayout->addWidget(editBox);
+    panelLayout->addStretch();
+    QFrame* panel = makeCard(panelLayout);
+    panel->setFixedWidth(340);
+
+    QHBoxLayout* body = new QHBoxLayout;
+    body->setSpacing(12);
+    body->addWidget(courseTable, 1);
+    body->addWidget(panel);
 
     QWidget* tab = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(tab);
-    layout->addWidget(courseTable, 1);
-    layout->addLayout(forms);
+    layout->setContentsMargins(0, 12, 0, 0);
+    layout->addLayout(topRow("Click a course to change its seats, its teacher or its "
+                             "prerequisites in the panel on the right.",
+                             addButton));
+    layout->addLayout(body, 1);
 
     connect(courseTable, &QTableWidget::itemSelectionChanged, this,
             [this] { selectedCourseChanged(); });
@@ -149,131 +188,149 @@ QWidget* AdminPage::buildCoursesTab() {
 }
 
 QWidget* AdminPage::buildStudentsTab() {
-    studentTable = makeTable({"Reg. No", "Name", "CGPA", "Credits earned", "Credits now",
-                              "Registered", "Waitlisted"});
-    newRegNo = new QLineEdit;
-    newRegNo->setPlaceholderText("Registration number");
-    newStudentName = new QLineEdit;
-    newStudentName->setPlaceholderText("Full name");
-    QPushButton* addButton = new QPushButton("Add student");
-    QPushButton* deleteButton = new QPushButton("Delete selected student");
+    QPushButton* addButton = makeButton("+  Add a student", "primary");
+    studentTable = makeTable({"Reg. No", "Name", "CGPA", "Credits earned", "Credits this semester",
+                              "Courses", "Waitlists"});
+    deleteStudentButton = makeButton("Delete", "danger");
 
-    QHBoxLayout* addRowLayout = new QHBoxLayout;
-    addRowLayout->addWidget(newRegNo);
-    addRowLayout->addWidget(newStudentName, 1);
-    addRowLayout->addWidget(addButton);
+    QHBoxLayout* bottom = new QHBoxLayout;
+    bottom->addWidget(deleteStudentButton);
+    bottom->addStretch();
 
     QWidget* tab = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(tab);
+    layout->setContentsMargins(0, 12, 0, 0);
+    layout->addLayout(topRow("Students log in with their registration number. To delete a "
+                             "student, click them and press the red button below.",
+                             addButton));
     layout->addWidget(studentTable, 1);
-    layout->addLayout(buttonRow({deleteButton}));
-    layout->addWidget(makeGroup("Add a student", addRowLayout));
+    layout->addLayout(bottom);
 
+    connect(studentTable, &QTableWidget::itemSelectionChanged, this,
+            [this] { selectedStudentChanged(); });
     connect(addButton, &QPushButton::clicked, this, [this] { addStudent(); });
-    connect(newStudentName, &QLineEdit::returnPressed, this, [this] { addStudent(); });
-    connect(deleteButton, &QPushButton::clicked, this, [this] { deleteStudent(); });
+    connect(deleteStudentButton, &QPushButton::clicked, this, [this] { deleteStudent(); });
     return tab;
 }
 
 QWidget* AdminPage::buildFacultyTab() {
-    facultyTable = makeTable({"Username", "Name", "Courses"});
-    newUsername = new QLineEdit;
-    newUsername->setPlaceholderText("Username, e.g. dr.khan");
-    newFacultyName = new QLineEdit;
-    newFacultyName->setPlaceholderText("Full name");
-    QPushButton* addButton = new QPushButton("Add faculty");
-    QPushButton* deleteButton = new QPushButton("Delete selected faculty");
+    QPushButton* addButton = makeButton("+  Add a faculty member", "primary");
+    facultyTable = makeTable({"Username", "Name", "Teaches"});
+    deleteFacultyButton = makeButton("Delete", "danger");
 
-    QHBoxLayout* addRowLayout = new QHBoxLayout;
-    addRowLayout->addWidget(newUsername);
-    addRowLayout->addWidget(newFacultyName, 1);
-    addRowLayout->addWidget(addButton);
+    QHBoxLayout* bottom = new QHBoxLayout;
+    bottom->addWidget(deleteFacultyButton);
+    bottom->addStretch();
 
     QWidget* tab = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(tab);
+    layout->setContentsMargins(0, 12, 0, 0);
+    layout->addLayout(topRow("Faculty log in with their username. A teacher can only be "
+                             "deleted once their courses have another teacher (Courses tab).",
+                             addButton));
     layout->addWidget(facultyTable, 1);
-    layout->addLayout(buttonRow({deleteButton}));
-    layout->addWidget(makeNote("A teacher can only be deleted once their courses have another "
-                               "teacher (Courses tab, Change teacher)."));
-    layout->addWidget(makeGroup("Add a faculty member", addRowLayout));
+    layout->addLayout(bottom);
 
+    connect(facultyTable, &QTableWidget::itemSelectionChanged, this,
+            [this] { selectedFacultyChanged(); });
     connect(addButton, &QPushButton::clicked, this, [this] { addFaculty(); });
-    connect(newFacultyName, &QLineEdit::returnPressed, this, [this] { addFaculty(); });
-    connect(deleteButton, &QPushButton::clicked, this, [this] { deleteFaculty(); });
+    connect(deleteFacultyButton, &QPushButton::clicked, this, [this] { deleteFaculty(); });
     return tab;
 }
 
 QWidget* AdminPage::buildReportsTab() {
     meritTable = makeTable({"Rank", "Reg. No", "Name", "CGPA", "Credits earned"});
-    demandTable = makeTable({"#", "Code", "Title", "Registered", "Waitlisted", "Demand", "Seats"});
-    fullTable = makeTable({"Code", "Title", "Seats", "Waitlisted", "Teacher"});
-
-    auto page = [](const QString& note, QTableWidget* table) {
-        QWidget* widget = new QWidget;
-        QVBoxLayout* layout = new QVBoxLayout(widget);
-        layout->addWidget(makeNote(note));
-        layout->addWidget(table, 1);
-        return widget;
-    };
+    demandTable = makeTable({"#", "Code", "Title", "Registered", "Waiting", "Demand", "Seats"});
+    fullTable = makeTable({"Code", "Title", "Seats", "Waiting", "Teacher"});
+    fullEmpty = makeMuted("No course is full.");
 
     QTabWidget* inner = new QTabWidget;
-    inner->addTab(page("Students by CGPA, highest first (merge sort). Students with the same "
-                       "CGPA share a rank; students without grades are not ranked.",
-                       meritTable),
+    inner->addTab(reportPage("Students by CGPA, highest first (merge sort). Students with the "
+                             "same CGPA share a rank; students without grades are not ranked.",
+                             meritTable),
                   "Merit list");
-    inner->addTab(page("Courses by demand = registered + waitlisted students, highest first "
-                       "(insertion sort).",
-                       demandTable),
+    inner->addTab(reportPage("Courses by demand = registered + waiting students, highest first "
+                             "(insertion sort).",
+                             demandTable),
                   "Most demanded courses");
-    inner->addTab(page("Courses with no free seat.", fullTable), "Full sections");
+    inner->addTab(reportPage("Courses with no free seat. Adding seats in the Courses tab moves "
+                             "waiting students in.",
+                             fullTable, fullEmpty),
+                  "Full sections");
 
     QWidget* tab = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(tab);
+    layout->setContentsMargins(0, 8, 0, 0);
     layout->addWidget(inner);
     return tab;
 }
 
 QWidget* AdminPage::buildGraphTab() {
-    QPushButton* cycleButton = new QPushButton("Check for cycles");
-    cycleLabel = makeNote();
-    QVBoxLayout* cycleLayout = new QVBoxLayout;
-    cycleLayout->addLayout(buttonRow({cycleButton}));
-    cycleLayout->addWidget(cycleLabel);
-    cycleLayout->addStretch();
-
-    curriculumTable = makeTable({"#", "Code", "Title", "Prerequisites"});
-    QVBoxLayout* curriculumLayout = new QVBoxLayout;
-    curriculumLayout->addWidget(makeNote("Every course after all of its prerequisites "
-                                         "(DFS topological sort)."));
-    curriculumLayout->addWidget(curriculumTable);
-
+    // Impact of failing (BFS).
     impactBox = new QComboBox;
-    impactLabel = makeNote();
+    impactLabel = makeMessage();
     impactTable = makeTable({"Course", "Title", "Steps away"});
-    QVBoxLayout* impactLayout = new QVBoxLayout;
     QHBoxLayout* impactRow = new QHBoxLayout;
     impactRow->addWidget(new QLabel("If a student fails"));
     impactRow->addWidget(impactBox, 1);
+    QWidget* impactPage = new QWidget;
+    QVBoxLayout* impactLayout = new QVBoxLayout(impactPage);
+    impactLayout->setContentsMargins(0, 10, 0, 0);
+    impactLayout->addWidget(makeHint("Pick a course to see every course that gets delayed when a "
+                                     "student fails it (breadth-first search). \"Steps away\" "
+                                     "is how many prerequisites lie in between."));
     impactLayout->addLayout(impactRow);
     impactLayout->addWidget(impactLabel);
-    impactLayout->addWidget(impactTable);
+    impactLayout->addWidget(impactTable, 1);
 
+    // Prerequisite tree (DFS).
     treeBox = new QComboBox;
     treeView = makeTree({"Course", "Title"});
-    QVBoxLayout* treeLayout = new QVBoxLayout;
-    treeLayout->addWidget(treeBox);
-    treeLayout->addWidget(treeView);
+    QHBoxLayout* treeRow = new QHBoxLayout;
+    treeRow->addWidget(new QLabel("Course"));
+    treeRow->addWidget(treeBox, 1);
+    QWidget* treePage = new QWidget;
+    QVBoxLayout* treeLayout = new QVBoxLayout(treePage);
+    treeLayout->setContentsMargins(0, 10, 0, 0);
+    treeLayout->addWidget(makeHint("Everything a course needs, directly and indirectly "
+                                   "(depth-first search)."));
+    treeLayout->addLayout(treeRow);
+    treeLayout->addWidget(treeView, 1);
+
+    // Curriculum order (DFS topological sort).
+    curriculumTable = makeTable({"#", "Code", "Title", "Prerequisites"});
+    QWidget* curriculumPage = reportPage("Every course comes after all of its prerequisites "
+                                         "(DFS topological sort).",
+                                         curriculumTable);
+
+    // Cycle check (DFS).
+    QPushButton* cycleButton = makeButton("Check for cycles", "primary");
+    cycleLabel = makeMessage();
+    setMessage(cycleLabel, "Press the button to check every prerequisite chain.", Tone::Neutral);
+    QHBoxLayout* cycleRow = new QHBoxLayout;
+    cycleRow->addWidget(cycleButton);
+    cycleRow->addStretch();
+    QWidget* cyclePage = new QWidget;
+    QVBoxLayout* cycleLayout = new QVBoxLayout(cyclePage);
+    cycleLayout->setContentsMargins(0, 10, 0, 0);
+    cycleLayout->addWidget(makeHint("A cycle (A needs B and B needs A) would make courses "
+                                    "impossible to finish. The check uses a depth-first search. "
+                                    "Adding a prerequisite that would create one is already "
+                                    "refused."));
+    cycleLayout->addLayout(cycleRow);
+    cycleLayout->addWidget(cycleLabel);
+    cycleLayout->addStretch();
+
+    QTabWidget* inner = new QTabWidget;
+    inner->addTab(impactPage, "Impact of failing");
+    inner->addTab(treePage, "Prerequisite tree");
+    inner->addTab(curriculumPage, "Curriculum order");
+    inner->addTab(cyclePage, "Cycle check");
 
     QWidget* tab = new QWidget;
-    QGridLayout* grid = new QGridLayout(tab);
-    grid->addWidget(makeGroup("Cycle detection", cycleLayout), 0, 0);
-    grid->addWidget(makeGroup("Impact of failing a course (BFS)", impactLayout), 0, 1, 2, 1);
-    grid->addWidget(makeGroup("Curriculum order", curriculumLayout), 1, 0, 2, 1);
-    grid->addWidget(makeGroup("Prerequisite tree (DFS)", treeLayout), 2, 1);
-    grid->setRowStretch(1, 1);
-    grid->setRowStretch(2, 1);
-    grid->setColumnStretch(0, 1);
-    grid->setColumnStretch(1, 1);
+    QVBoxLayout* layout = new QVBoxLayout(tab);
+    layout->setContentsMargins(0, 8, 0, 0);
+    layout->addWidget(inner);
 
     connect(cycleButton, &QPushButton::clicked, this, [this] { checkCycles(); });
     connect(impactBox, &QComboBox::currentIndexChanged, this, [this] { showImpact(); });
@@ -302,7 +359,6 @@ void AdminPage::fillCombos() {
     fillCourseCombo(impactBox, university);
     fillCourseCombo(treeBox, university);
     fillCourseCombo(prerequisiteBox, university);
-    fillFacultyCombo(newTeacher, university);
     fillFacultyCombo(teacherBox, university);
 }
 
@@ -315,16 +371,16 @@ void AdminPage::fillCourses() {
         university.catalogue().inOrder(courses);
         for (auto* node = courses.getHead(); node != nullptr; node = node->next) {
             const Course& course = *node->data;
-            const User* teacher = university.findUser(course.teacher);
             addRow(courseTable, {qs(course.code), qs(course.title), QString::number(course.credits),
                                  seatsText(course), QString::number(course.waitlist.size()),
-                                 teacher != nullptr ? qs(teacher->name) : qs(course.teacher),
+                                 teacherName(university, course),
                                  prerequisitesText(university, course)});
+            if (course.isFull()) {
+                setCellTone(courseTable->item(courseTable->rowCount() - 1, 3), Tone::Warn);
+            }
         }
         fitColumns(courseTable);
-        for (int row = 0; row < courseTable->rowCount(); row++) {
-            if (courseTable->item(row, 0)->text() == keep) courseTable->selectRow(row);
-        }
+        selectRowWithText(courseTable, keep);
     }
     selectedCourseChanged();
 }
@@ -332,49 +388,83 @@ void AdminPage::fillCourses() {
 void AdminPage::selectedCourseChanged() {
     const Course* course = university.findCourse(ss(selectedText(courseTable)));
     if (course == nullptr) {
-        selectedLabel->setText("Select a course in the table above.");
+        selectedTitle->setText("No course selected");
+        selectedInfo->setText("Click a course in the table to change it.");
+        editBox->hide();
         return;
     }
-    selectedLabel->setText(qs("<b>" + course->code + "</b> " + course->title));
+    selectedTitle->setText(qs(course->code + "  " + course->title));
+    selectedInfo->setText(QString("%1 credits. %2 of %3 seats taken, %4 waiting.")
+                              .arg(course->credits)
+                              .arg(course->seatsTaken())
+                              .arg(course->capacity)
+                              .arg(course->waitlist.size()));
     capacityBox->setValue(course->capacity);
     int index = teacherBox->findData(qs(course->teacher));
     if (index >= 0) teacherBox->setCurrentIndex(index);
+    editBox->show();
 }
 
 void AdminPage::fillStudents() {
-    clearRows(studentTable);
-    BST<std::string, Student*> byRegNo;   // sorted by registration number
-    university.students().forEach(
-        [&](const std::string& regNo, Student* student) { byRegNo.insert(regNo, student); });
-    SinglyLinkedList<Student*> students;
-    byRegNo.inOrder(students);
+    QString keep = selectedText(studentTable);
+    {
+        QSignalBlocker block(studentTable);
+        clearRows(studentTable);
+        BST<std::string, Student*> byRegNo;   // sorted by registration number
+        university.students().forEach(
+            [&](const std::string& regNo, Student* student) { byRegNo.insert(regNo, student); });
+        SinglyLinkedList<Student*> students;
+        byRegNo.inOrder(students);
 
-    for (auto* node = students.getHead(); node != nullptr; node = node->next) {
-        const Student& s = *node->data;
-        addRow(studentTable, {qs(s.regNo), qs(s.name),
-                              s.transcript.isEmpty() ? QString("-") : number(s.cgpa()),
-                              QString::number(s.creditsEarned()),
-                              QString::number(university.currentCredits(s)),
-                              QString::number(s.enrolled.size()),
-                              QString::number(s.waitlisted.size())});
+        for (auto* node = students.getHead(); node != nullptr; node = node->next) {
+            const Student& s = *node->data;
+            addRow(studentTable, {qs(s.regNo), qs(s.name),
+                                  s.transcript.isEmpty() ? QString("-") : number(s.cgpa()),
+                                  QString::number(s.creditsEarned()),
+                                  QString::number(university.currentCredits(s)),
+                                  QString::number(s.enrolled.size()),
+                                  QString::number(s.waitlisted.size())});
+        }
+        fitColumns(studentTable);
+        selectRowWithText(studentTable, keep);
     }
-    fitColumns(studentTable);
+    selectedStudentChanged();
+}
+
+void AdminPage::selectedStudentChanged() {
+    QString name = selectedText(studentTable, 1);
+    deleteStudentButton->setEnabled(!name.isEmpty());
+    deleteStudentButton->setText(name.isEmpty() ? QString("Delete (click a student first)")
+                                                : "Delete " + name);
 }
 
 void AdminPage::fillFaculty() {
-    clearRows(facultyTable);
-    SinglyLinkedList<User*> faculty;
-    sortedFaculty(university, faculty);
-    for (auto* node = faculty.getHead(); node != nullptr; node = node->next) {
-        QString courses;
-        for (auto* c = node->data->courses.getHead(); c != nullptr; c = c->next) {
-            if (!courses.isEmpty()) courses += ", ";
-            courses += qs(c->data);
+    QString keep = selectedText(facultyTable);
+    {
+        QSignalBlocker block(facultyTable);
+        clearRows(facultyTable);
+        SinglyLinkedList<User*> faculty;
+        sortedFaculty(university, faculty);
+        for (auto* node = faculty.getHead(); node != nullptr; node = node->next) {
+            QString courses;
+            for (auto* c = node->data->courses.getHead(); c != nullptr; c = c->next) {
+                if (!courses.isEmpty()) courses += ", ";
+                courses += qs(c->data);
+            }
+            addRow(facultyTable, {qs(node->data->username), qs(node->data->name),
+                                  courses.isEmpty() ? QString("No courses") : courses});
         }
-        addRow(facultyTable, {qs(node->data->username), qs(node->data->name),
-                              courses.isEmpty() ? QString("-") : courses});
+        fitColumns(facultyTable);
+        selectRowWithText(facultyTable, keep);
     }
-    fitColumns(facultyTable);
+    selectedFacultyChanged();
+}
+
+void AdminPage::selectedFacultyChanged() {
+    QString name = selectedText(facultyTable, 1);
+    deleteFacultyButton->setEnabled(!name.isEmpty());
+    deleteFacultyButton->setText(name.isEmpty() ? QString("Delete (click a faculty member first)")
+                                                : "Delete " + name);
 }
 
 void AdminPage::fillReports() {
@@ -386,6 +476,9 @@ void AdminPage::fillReports() {
         addRow(meritTable, {QString::number(entry.rank), qs(entry.student->regNo),
                             qs(entry.student->name), number(entry.cgpa),
                             QString::number(entry.creditsEarned)});
+        if (entry.rank <= 3) {
+            setCellTone(meritTable->item(meritTable->rowCount() - 1, 0), Tone::Good);
+        }
     }
     fitColumns(meritTable);
 
@@ -406,12 +499,12 @@ void AdminPage::fillReports() {
     reports.fullSections(demand);
     for (auto* node = demand.getHead(); node != nullptr; node = node->next) {
         const Course& course = *node->data.course;
-        const User* teacher = university.findUser(course.teacher);
         addRow(fullTable, {qs(course.code), qs(course.title), seatsText(course),
-                           QString::number(node->data.waiting),
-                           teacher != nullptr ? qs(teacher->name) : qs(course.teacher)});
+                           QString::number(node->data.waiting), teacherName(university, course)});
     }
     fitColumns(fullTable);
+    fullTable->setVisible(fullTable->rowCount() > 0);
+    fullEmpty->setVisible(fullTable->rowCount() == 0);
 }
 
 void AdminPage::showCurriculum() {
@@ -437,10 +530,10 @@ void AdminPage::showImpact() {
     ImpactReport report;
     std::string error;
     if (!planner.impactOfFailing(ss(comboCode(impactBox)), report, error)) {
-        impactLabel->setText(qs(error));
+        setMessage(impactLabel, qs(error), Tone::Bad);
         return;
     }
-    impactLabel->setText(qs(report.message));
+    setMessage(impactLabel, qs(report.message), report.delayed.isEmpty() ? Tone::Good : Tone::Warn);
     for (auto* node = report.delayed.getHead(); node != nullptr; node = node->next) {
         const Course* course = university.findCourse(node->data.code);
         addRow(impactTable, {qs(node->data.code),
@@ -448,6 +541,7 @@ void AdminPage::showImpact() {
                              QString::number(node->data.steps)});
     }
     fitColumns(impactTable);
+    impactTable->setVisible(impactTable->rowCount() > 0);
 }
 
 void AdminPage::showTree() {
@@ -465,36 +559,64 @@ void AdminPage::showTree() {
 // ---------------------------------------------------------------------------
 
 void AdminPage::addCourse() {
-    std::string error;
-    Course* course = university.addCourse(ss(newCode->text()), ss(newTitle->text()),
-                                          newCredits->value(), newCapacity->value(),
-                                          ss(comboCode(newTeacher)), error);
-    if (course == nullptr) {
-        showError(this, qs(error));
-        return;
+    QDialog dialog(this);
+    dialog.setWindowTitle("Add a new course");
+    QLineEdit* code = new QLineEdit;
+    code->setPlaceholderText("e.g. CS341");
+    QLineEdit* title = new QLineEdit;
+    title->setPlaceholderText("e.g. Compiler Construction");
+    QSpinBox* credits = new QSpinBox;
+    credits->setRange(1, 6);
+    credits->setValue(3);
+    QSpinBox* seats = new QSpinBox;
+    seats->setRange(1, 500);
+    seats->setValue(40);
+    QComboBox* teacher = new QComboBox;
+    fillFacultyCombo(teacher, university);
+
+    QFormLayout* form = new QFormLayout;
+    form->addRow("Code", code);
+    form->addRow("Title", title);
+    form->addRow("Credits", credits);
+    form->addRow("Seats", seats);
+    form->addRow("Teacher", teacher);
+
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(makeMuted("After adding it, select the course in the table to give it "
+                                "prerequisites."));
+    layout->addLayout(form);
+    layout->addWidget(dialogButtons(dialog, "Add course"));
+    dialog.setMinimumWidth(440);
+
+    while (dialog.exec() == QDialog::Accepted) {
+        std::string error;
+        Course* course = university.addCourse(ss(code->text()), ss(title->text()), credits->value(),
+                                              seats->value(), ss(comboCode(teacher)), error);
+        if (course != nullptr) {
+            refresh();
+            selectRowWithText(courseTable, qs(course->code));
+            showInfo(this, "Course added",
+                     qs("Course " + course->code + " " + course->title + " was added. It is "
+                        "selected in the table, so you can add its prerequisites now."));
+            return;
+        }
+        showError(&dialog, qs(error));
     }
-    newCode->clear();
-    newTitle->clear();
-    refresh();
-    QMessageBox::information(this, "Course added",
-                             qs("Course " + course->code + " " + course->title +
-                                " was added. Select it in the table to add its prerequisites."));
 }
 
 void AdminPage::changeCapacity() {
     QString code = selectedText(courseTable);
     if (code.isEmpty()) {
-        showError(this, "Select a course in the table first.");
         return;
     }
-    showResult(this, registration.changeCapacity(ss(code), capacityBox->value()));
+    ActionResult result = registration.changeCapacity(ss(code), capacityBox->value());
     refresh();
+    showResult(this, result);
 }
 
 void AdminPage::changeTeacher() {
     QString code = selectedText(courseTable);
     if (code.isEmpty()) {
-        showError(this, "Select a course in the table first.");
         return;
     }
     std::string error;
@@ -502,15 +624,14 @@ void AdminPage::changeTeacher() {
         showError(this, qs(error));
         return;
     }
+    QString teacher = teacherBox->currentText();
     refresh();
-    QMessageBox::information(this, "Teacher changed",
-                             code + " is now taught by " + teacherBox->currentText() + ".");
+    showInfo(this, "Teacher changed", code + " is now taught by " + teacher + ".");
 }
 
 void AdminPage::addPrerequisite() {
     QString code = selectedText(courseTable);
     if (code.isEmpty()) {
-        showError(this, "Select a course in the table first.");
         return;
     }
     QString prerequisite = comboCode(prerequisiteBox);
@@ -520,28 +641,43 @@ void AdminPage::addPrerequisite() {
         return;
     }
     refresh();
-    QMessageBox::information(this, "Prerequisite added",
-                             prerequisite + " is now a prerequisite of " + code + ".");
+    showInfo(this, "Prerequisite added", prerequisite + " is now a prerequisite of " + code + ".");
 }
 
 void AdminPage::addStudent() {
-    std::string error;
-    Student* student = university.addStudent(ss(newRegNo->text()), ss(newStudentName->text()), error);
-    if (student == nullptr) {
-        showError(this, qs(error));
-        return;
+    QDialog dialog(this);
+    dialog.setWindowTitle("Add a student");
+    QLineEdit* regNo = new QLineEdit;
+    regNo->setPlaceholderText("e.g. 2024104");
+    QLineEdit* name = new QLineEdit;
+    name->setPlaceholderText("Full name");
+    QFormLayout* form = new QFormLayout;
+    form->addRow("Registration number", regNo);
+    form->addRow("Name", name);
+
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(makeMuted("The student logs in with this registration number."));
+    layout->addLayout(form);
+    layout->addWidget(dialogButtons(dialog, "Add student"));
+    dialog.setMinimumWidth(420);
+
+    while (dialog.exec() == QDialog::Accepted) {
+        std::string error;
+        Student* student = university.addStudent(ss(regNo->text()), ss(name->text()), error);
+        if (student != nullptr) {
+            refresh();
+            selectRowWithText(studentTable, qs(student->regNo));
+            showInfo(this, "Student added",
+                     qs(student->name + " can now log in with " + student->regNo + "."));
+            return;
+        }
+        showError(&dialog, qs(error));
     }
-    newRegNo->clear();
-    newStudentName->clear();
-    refresh();
-    QMessageBox::information(this, "Student added",
-                             qs(student->name + " can now log in with " + student->regNo + "."));
 }
 
 void AdminPage::deleteStudent() {
     QString regNo = selectedText(studentTable);
     if (regNo.isEmpty()) {
-        showError(this, "Select a student first.");
         return;
     }
     QString name = selectedText(studentTable, 1);
@@ -551,28 +687,46 @@ void AdminPage::deleteStudent() {
                      .arg(name, regNo))) {
         return;
     }
-    showResult(this, registration.deleteStudent(ss(regNo)));
+    ActionResult result = registration.deleteStudent(ss(regNo));
     refresh();
+    showResult(this, result);
 }
 
 void AdminPage::addFaculty() {
-    std::string error;
-    User* user = university.addFaculty(ss(newUsername->text()), ss(newFacultyName->text()), error);
-    if (user == nullptr) {
-        showError(this, qs(error));
-        return;
+    QDialog dialog(this);
+    dialog.setWindowTitle("Add a faculty member");
+    QLineEdit* username = new QLineEdit;
+    username->setPlaceholderText("e.g. dr.khan");
+    QLineEdit* name = new QLineEdit;
+    name->setPlaceholderText("e.g. Dr. Imran Khan");
+    QFormLayout* form = new QFormLayout;
+    form->addRow("Username", username);
+    form->addRow("Name", name);
+
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(makeMuted("The teacher logs in with this username. Give them courses in "
+                                "the Courses tab."));
+    layout->addLayout(form);
+    layout->addWidget(dialogButtons(dialog, "Add faculty member"));
+    dialog.setMinimumWidth(420);
+
+    while (dialog.exec() == QDialog::Accepted) {
+        std::string error;
+        User* user = university.addFaculty(ss(username->text()), ss(name->text()), error);
+        if (user != nullptr) {
+            refresh();
+            selectRowWithText(facultyTable, qs(user->username));
+            showInfo(this, "Faculty added",
+                     qs(user->name + " can now log in as " + user->username + "."));
+            return;
+        }
+        showError(&dialog, qs(error));
     }
-    newUsername->clear();
-    newFacultyName->clear();
-    refresh();
-    QMessageBox::information(this, "Faculty added",
-                             qs(user->name + " can now log in as " + user->username + "."));
 }
 
 void AdminPage::deleteFaculty() {
     QString username = selectedText(facultyTable);
     if (username.isEmpty()) {
-        showError(this, "Select a faculty member first.");
         return;
     }
     QString name = selectedText(facultyTable, 1);
@@ -586,16 +740,18 @@ void AdminPage::deleteFaculty() {
         return;
     }
     refresh();
-    QMessageBox::information(this, "Faculty deleted", name + " was deleted.");
+    showInfo(this, "Faculty deleted", name + " was deleted.");
 }
 
 void AdminPage::checkCycles() {
     SinglyLinkedList<std::string> cycle;
     if (!planner.findCycle(cycle)) {
-        cycleLabel->setText(QString("No cycles: every course can be completed. (%1 courses, "
-                                    "%2 prerequisites checked.)")
-                                .arg(university.courseCount())
-                                .arg(university.prerequisites().getEdgeCount()));
+        setMessage(cycleLabel,
+                   QString("No cycles: every course can be completed (%1 courses, %2 "
+                           "prerequisites checked).")
+                       .arg(university.courseCount())
+                       .arg(university.prerequisites().getEdgeCount()),
+                   Tone::Good);
         return;
     }
     QString loop;
@@ -603,5 +759,5 @@ void AdminPage::checkCycles() {
         if (!loop.isEmpty()) loop += " needs ";
         loop += qs(node->data);
     }
-    cycleLabel->setText("Cycle found: " + loop + ".");
+    setMessage(cycleLabel, "Cycle found: " + loop + ".", Tone::Bad);
 }

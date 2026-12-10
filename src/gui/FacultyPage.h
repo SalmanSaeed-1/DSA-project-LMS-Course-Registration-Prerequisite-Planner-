@@ -9,6 +9,7 @@
 class QButtonGroup;
 class QComboBox;
 class QLabel;
+class QPushButton;
 class QTableWidget;
 class University;
 struct User;
@@ -24,6 +25,7 @@ public:
 
 private:
     void fillCourse();
+    void selectedStudentChanged();
     void enterGrade();
 
     University& university;
@@ -32,11 +34,17 @@ private:
     Reports reports;
 
     QComboBox* courseBox;
-    QLabel* courseInfo;
+    QLabel* seatsValue;
+    QLabel* waitingValue;
+    QLabel* creditsValue;
+    QLabel* prerequisitesValue;
     QButtonGroup* orderGroup;
     QTableWidget* classTable;
+    QLabel* classEmpty;
     QTableWidget* waitTable;
+    QLabel* waitEmpty;
     QComboBox* gradeBox;
+    QPushButton* gradeButton;
 };
 
 #endif // FACULTY_PAGE_H

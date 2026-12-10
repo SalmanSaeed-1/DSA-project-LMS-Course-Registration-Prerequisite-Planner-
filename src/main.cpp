@@ -8,6 +8,7 @@
 #include "core/DataStore.h"
 #include "core/University.h"
 #include "gui/MainWindow.h"
+#include "gui/Theme.h"
 
 // The program works on its own copy of the data, in a "data" folder next to
 // the program. The first time it runs, the sample data from the project's
@@ -38,6 +39,7 @@ static QString prepareDataFolder() {
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     QApplication::setApplicationName("LMS Planner");
+    gui::applyTheme(app);
 
     University university;
     QString dataFolder = prepareDataFolder();
@@ -59,6 +61,6 @@ int main(int argc, char* argv[]) {
     }
 
     MainWindow window(university, dataFolder);
-    window.show();
+    window.showMaximized();   // the tables need the room
     return app.exec();
 }
