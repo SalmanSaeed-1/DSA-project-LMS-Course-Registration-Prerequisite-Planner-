@@ -19,8 +19,8 @@ class University;
 // Admin screen:
 //   Courses       add courses and prerequisites (loops are refused), change
 //                 capacity (fills seats from the waitlist) and teacher
-//   Students      add and delete students
-//   Faculty       add and delete faculty
+//   Students      add and delete students, give them a new password
+//   Faculty       add and delete faculty, give them a new password
 //   Reports       merit list (merge sort), most demanded courses (insertion
 //                 sort), full sections
 //   Prerequisite graph  cycle check (DFS), curriculum order (DFS topological
@@ -57,8 +57,10 @@ private:
     void addPrerequisite();
     void addStudent();
     void deleteStudent();
+    void newStudentPassword();
     void addFaculty();
     void deleteFaculty();
+    void newFacultyPassword();
     void checkCycles();
 
     University& university;
@@ -77,8 +79,10 @@ private:
 
     // Students and faculty tabs
     QTableWidget* studentTable;
+    QPushButton* studentPasswordButton;
     QPushButton* deleteStudentButton;
     QTableWidget* facultyTable;
+    QPushButton* facultyPasswordButton;
     QPushButton* deleteFacultyButton;
 
     // Reports tab

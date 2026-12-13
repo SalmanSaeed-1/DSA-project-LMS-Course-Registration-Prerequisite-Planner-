@@ -31,6 +31,8 @@ add_library(lms_core STATIC
     src/core/DataStore.cpp
     src/core/Grades.h
     src/core/Grades.cpp
+    src/core/Password.h
+    src/core/Password.cpp
     src/core/Planner.h
     src/core/Planner.cpp
     src/core/Registration.h

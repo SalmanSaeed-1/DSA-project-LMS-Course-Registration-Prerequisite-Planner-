@@ -4,11 +4,12 @@
 #include <QWidget>
 
 class QButtonGroup;
+class QCheckBox;
 class QLabel;
 class QLineEdit;
 
-// Login screen: students sign in with their registration number, faculty and
-// admin with their username. There are no passwords in this project.
+// Login screen: students sign in with their registration number and
+// password, faculty and admin with their username and password.
 class LoginPage : public QWidget {
     Q_OBJECT
 
@@ -21,7 +22,7 @@ public:
 
 signals:
     // role: 0 = student, 1 = faculty, 2 = admin
-    void loginRequested(int role, const QString& id);
+    void loginRequested(int role, const QString& id, const QString& password);
 
 private:
     void updateForRole();
@@ -31,6 +32,8 @@ private:
     QButtonGroup* roleGroup;
     QLabel* idLabel;
     QLineEdit* idField;
+    QLineEdit* passwordField;
+    QCheckBox* showPassword;
     QLabel* errorLabel;
     QLabel* sampleLabel;
     QLabel* summaryLabel;

@@ -4,6 +4,7 @@
 #include <fstream>
 
 #include "core/Grades.h"
+#include "core/Password.h"
 #include "core/TextUtil.h"
 #include "core/University.h"
 #include "ds/BST.h"
@@ -69,18 +70,39 @@ bool readRecords(const std::string& folder, const char* fileName, int fieldCount
     return true;
 }
 
+// The files keep password hashes, never the passwords themselves. An empty
+// hash is an account that has no password yet (it cannot log in).
+bool checkHash(const std::string& hash, std::string& err) {
+    if (hash.empty() || isPasswordHash(hash)) {
+        return true;
+    }
+    err = "password hash '" + hash + "' must be 16 hex digits (0-9, a-f).";
+    return false;
+}
+
 bool loadUsers(University& university, const std::string& folder, std::string& error) {
-    return readRecords(folder, USERS_FILE, 3, [&](const std::string f[], std::string& err) {
-        if (f[0] == "faculty") return university.addFaculty(f[1], f[2], err) != nullptr;
-        if (f[0] == "admin") return university.addAdmin(f[1], f[2], err) != nullptr;
-        err = "role must be 'faculty' or 'admin', not '" + f[0] + "'.";
-        return false;
+    return readRecords(folder, USERS_FILE, 4, [&](const std::string f[], std::string& err) {
+        if (!checkHash(f[3], err)) return false;
+        User* user = nullptr;
+        if (f[0] == "faculty") {
+            user = university.addFaculty(f[1], f[2], err);
+        } else if (f[0] == "admin") {
+            user = university.addAdmin(f[1], f[2], err);
+        } else {
+            err = "role must be 'faculty' or 'admin', not '" + f[0] + "'.";
+            return false;
+        }
+        if (user != nullptr) user->passwordHash = f[3];
+        return user != nullptr;
     }, error);
 }
 
 bool loadStudents(University& university, const std::string& folder, std::string& error) {
-    return readRecords(folder, STUDENTS_FILE, 2, [&](const std::string f[], std::string& err) {
-        return university.addStudent(f[0], f[1], err) != nullptr;
+    return readRecords(folder, STUDENTS_FILE, 3, [&](const std::string f[], std::string& err) {
+        if (!checkHash(f[2], err)) return false;
+        Student* student = university.addStudent(f[0], f[1], err);
+        if (student != nullptr) student->passwordHash = f[2];
+        return student != nullptr;
     }, error);
 }
 
@@ -252,18 +274,21 @@ bool save(const University& university, const std::string& folder, std::string& 
     const Graph& graph = university.prerequisites();
 
     return writeFile(folder, USERS_FILE,
-               "# Faculty and admin accounts: role|username|name (role is faculty or admin)",
+               "# Faculty and admin accounts: role|username|name|password hash "
+               "(role is faculty or admin)",
                [&](std::ofstream& out) {
                    for (auto* n = users.getHead(); n != nullptr; n = n->next) {
                        const User* user = n->data;
                        out << (user->role == Role::Admin ? "admin" : "faculty") << "|"
-                           << user->username << "|" << user->name << "\n";
+                           << user->username << "|" << user->name << "|"
+                           << user->passwordHash << "\n";
                    }
                }, error) &&
-           writeFile(folder, STUDENTS_FILE, "# Students: regNo|name",
+           writeFile(folder, STUDENTS_FILE, "# Students: regNo|name|password hash",
                [&](std::ofstream& out) {
                    for (auto* n = students.getHead(); n != nullptr; n = n->next) {
-                       out << n->data->regNo << "|" << n->data->name << "\n";
+                       out << n->data->regNo << "|" << n->data->name << "|"
+                           << n->data->passwordHash << "\n";
                    }
                }, error) &&
            writeFile(folder, COURSES_FILE, "# Courses: code|title|credits|capacity|teacher",

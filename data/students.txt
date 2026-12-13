@@ -1,12 +1,12 @@
-# Students: regNo|name
-2022101|Ahmed Hassan
-2022102|Sara Malik
-2022103|Omar Farooq
-2023101|Zainab Ahmed
-2023102|Usman Ali
-2023103|Ayesha Siddiqui
-2023104|Bilal Khan
-2023105|Maryam Shah
-2024101|Ali Raza
-2024102|Fatima Noor
-2024103|Hamza Iqbal
+# Students: regNo|name|password hash
+2022101|Ahmed Hassan|51a39c6cd1097e40
+2022102|Sara Malik|eb633c9a92fabf17
+2022103|Omar Farooq|12c40cdeab8ca50a
+2023101|Zainab Ahmed|2ad7c861e6db127f
+2023102|Usman Ali|26ab25d6f10d25a8
+2023103|Ayesha Siddiqui|814414ad2c33f295
+2023104|Bilal Khan|095ae5d51f9a61ce
+2023105|Maryam Shah|77a9597eadcc47fb
+2024101|Ali Raza|09f1cefdc6661576
+2024102|Fatima Noor|974eb952d8236c99
+2024103|Hamza Iqbal|4aae8f96c61ce07c

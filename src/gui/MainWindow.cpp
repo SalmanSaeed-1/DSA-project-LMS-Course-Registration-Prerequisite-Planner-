@@ -84,7 +84,9 @@ MainWindow::MainWindow(University& university, const QString& dataFolder, QWidge
     statusBar()->showMessage("Data folder: " + dataFolder);
 
     connect(loginPage, &LoginPage::loginRequested, this,
-            [this](int role, const QString& id) { login(role, id); });
+            [this](int role, const QString& id, const QString& password) {
+                login(role, id, password);
+            });
     connect(logoutButton, &QPushButton::clicked, this, [this] { logout(); });
 }
 
@@ -96,12 +98,12 @@ QString MainWindow::summaryText() const {
         .arg(university.countUsers(Role::Faculty));
 }
 
-void MainWindow::login(int role, const QString& id) {
-    std::string key = gui::ss(id);
+void MainWindow::login(int role, const QString& id, const QString& password) {
+    std::string error;
     if (role == 0) {
-        Student* student = university.findStudent(key);   // hash map lookup
+        Student* student = university.loginStudent(gui::ss(id), gui::ss(password), error);
         if (student == nullptr) {
-            loginPage->showError("No student with registration number " + id + ".");
+            loginPage->showError(gui::qs(error));
             return;
         }
         openUserPage(new StudentPage(university, *student, dataFolder + "/exports"),
@@ -109,11 +111,10 @@ void MainWindow::login(int role, const QString& id) {
         return;
     }
 
-    User* user = university.findUser(key);   // hash map lookup
     Role wanted = role == 1 ? Role::Faculty : Role::Admin;
-    if (user == nullptr || user->role != wanted) {
-        loginPage->showError(QString("No %1 account with username %2.")
-                                 .arg(role == 1 ? "faculty" : "admin", id));
+    User* user = university.loginUser(gui::ss(id), gui::ss(password), wanted, error);
+    if (user == nullptr) {
+        loginPage->showError(gui::qs(error));
         return;
     }
     if (wanted == Role::Faculty) {

@@ -1,5 +1,6 @@
 #include "core/University.h"
 
+#include "core/Password.h"
 #include "core/TextUtil.h"
 
 University::University() : courses(nullptr), numCourses(0), courseCapacity(16) {
@@ -159,6 +160,70 @@ int University::countUsers(Role role) const {
         if (user->role == role) count++;
     });
     return count;
+}
+
+// ---------------------------------------------------------------------------
+// Passwords and login
+// ---------------------------------------------------------------------------
+
+bool University::setStudentPassword(const std::string& regNo, const std::string& password,
+                                    std::string& error) {
+    Student* student = findStudent(regNo);
+    if (student == nullptr) {
+        error = "No student with registration number " + normalizeRegNo(regNo) + ".";
+        return false;
+    }
+    if (!isValidPassword(password, error)) {
+        return false;
+    }
+    student->passwordHash = hashPassword(student->regNo, password);
+    return true;
+}
+
+bool University::setUserPassword(const std::string& username, const std::string& password,
+                                 std::string& error) {
+    User* user = findUser(username);
+    if (user == nullptr) {
+        error = "No account with username " + normalizeUsername(username) + ".";
+        return false;
+    }
+    if (!isValidPassword(password, error)) {
+        return false;
+    }
+    user->passwordHash = hashPassword(user->username, password);
+    return true;
+}
+
+Student* University::loginStudent(const std::string& regNo, const std::string& password,
+                                  std::string& error) const {
+    Student* student = findStudent(regNo);   // O(1) hash map lookup
+    if (student != nullptr && student->passwordHash.empty()) {
+        error = "This account has no password yet. Ask the administrator to set one.";
+        return nullptr;
+    }
+    if (student == nullptr || hashPassword(student->regNo, password) != student->passwordHash) {
+        error = "Wrong registration number or password.";
+        return nullptr;
+    }
+    return student;
+}
+
+User* University::loginUser(const std::string& username, const std::string& password, Role role,
+                            std::string& error) const {
+    User* user = findUser(username);   // O(1) hash map lookup
+    if (user != nullptr && user->role != role) {
+        user = nullptr;   // e.g. a teacher who picked "Admin"
+    }
+    if (user != nullptr && user->passwordHash.empty()) {
+        error = "This account has no password yet. Ask the administrator to set one.";
+        return nullptr;
+    }
+    if (user == nullptr || hashPassword(user->username, password) != user->passwordHash) {
+        error = std::string("Wrong username or password for a ") +
+                (role == Role::Admin ? "admin" : "faculty") + " account.";
+        return nullptr;
+    }
+    return user;
 }
 
 // ---------------------------------------------------------------------------

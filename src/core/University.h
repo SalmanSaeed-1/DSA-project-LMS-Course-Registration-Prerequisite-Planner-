@@ -57,6 +57,23 @@ public:
     const HashMap<std::string, Student*>& students() const { return studentByRegNo; }
     int countUsers(Role role) const;
 
+    // ---- Passwords and login ----------------------------------------------
+    // Store a new password for an account (as a hash, see Password.h).
+    // Refused if the account does not exist or the password breaks the rules.
+    bool setStudentPassword(const std::string& regNo, const std::string& password,
+                            std::string& error);
+    bool setUserPassword(const std::string& username, const std::string& password,
+                         std::string& error);
+
+    // The account with this id and password (hash map lookup, then the
+    // password's hash is compared with the stored one), or nullptr with a
+    // message. The message does not say whether the id or the password was
+    // wrong, so nobody can find out which accounts exist by guessing.
+    Student* loginStudent(const std::string& regNo, const std::string& password,
+                          std::string& error) const;
+    User* loginUser(const std::string& username, const std::string& password, Role role,
+                    std::string& error) const;
+
     // ---- Courses ----------------------------------------------------------
     Course* addCourse(const std::string& code, const std::string& title, int credits,
                       int capacity, const std::string& teacher, std::string& error);

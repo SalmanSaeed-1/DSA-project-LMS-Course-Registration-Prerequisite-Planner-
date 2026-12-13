@@ -23,7 +23,7 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
-    void login(int role, const QString& id);
+    void login(int role, const QString& id, const QString& password);
     void logout();
     void openUserPage(QWidget* page, const QString& name, const QString& role);
     bool saveData();

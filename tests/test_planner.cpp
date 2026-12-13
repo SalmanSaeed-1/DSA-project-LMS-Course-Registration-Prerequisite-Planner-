@@ -212,7 +212,7 @@ static void testLoopsRefused() {
     std::filesystem::create_directories(loopDir);
     {
         std::ofstream users(loopDir + "/users.txt");
-        users << "faculty|dr.x|Dr X\n";
+        users << "faculty|dr.x|Dr X|\n";
         std::ofstream courses(loopDir + "/courses.txt");
         courses << "CS101|Intro|4|40|dr.x\nCS102|OOP|4|40|dr.x\n";
         std::ofstream prerequisites(loopDir + "/prerequisites.txt");

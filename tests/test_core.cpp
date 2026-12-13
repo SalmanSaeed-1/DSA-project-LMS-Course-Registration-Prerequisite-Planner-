@@ -9,6 +9,7 @@
 #include "TestUtil.h"
 #include "core/DataStore.h"
 #include "core/Grades.h"
+#include "core/Password.h"
 #include "core/Student.h"
 #include "core/University.h"
 
@@ -258,7 +259,7 @@ static void testLoadErrors() {
     std::filesystem::create_directories(badDir);
     {
         std::ofstream users(badDir + "/users.txt");
-        users << "# comment\n\nfaculty|dr.x|Dr X\n";
+        users << "# comment\n\nfaculty|dr.x|Dr X|\n";
         std::ofstream courses(badDir + "/courses.txt");
         courses << "# comment\nCS101|Intro|4|40|dr.x\nCS102|OOP|four|40|dr.x\n";
     }
@@ -276,6 +277,103 @@ static void testLoadErrors() {
     }
     CHECK(!DataStore::load(uni, badDir, error));
     CHECK(error.find("expected 5 fields") != std::string::npos);
+
+    {
+        std::ofstream users(badDir + "/users.txt");
+        users << "faculty|dr.x|Dr X|secret\n";   // a plain password instead of a hash
+    }
+    CHECK(!DataStore::load(uni, badDir, error));
+    CHECK(error.find("users.txt line 1") != std::string::npos);
+    CHECK(error.find("password hash") != std::string::npos);
+
+    {
+        std::ofstream users(badDir + "/users.txt");
+        users << "faculty|dr.x|Dr X\n";   // older file without the password column
+    }
+    CHECK(!DataStore::load(uni, badDir, error));
+    CHECK(error.find("expected 4 fields") != std::string::npos);
+}
+
+static void testPasswords() {
+    std::cout << "Passwords and login\n";
+    std::string error;
+
+    // The stored hash: 16 hex digits, the same every time, different for a
+    // different password or a different account (the id works as a salt).
+    std::string hash = hashPassword("2024001", "secret1");
+    CHECK(isPasswordHash(hash));
+    CHECK(hash == hashPassword("2024001", "secret1"));
+    CHECK(hash != hashPassword("2024001", "secret2"));
+    CHECK(hash != hashPassword("2024002", "secret1"));
+    CHECK(hash.find("secret") == std::string::npos);
+    CHECK(!isPasswordHash("") && !isPasswordHash("12345"));
+    CHECK(!isPasswordHash("0123456789ABCDEF") && !isPasswordHash("0123456789abcdeg"));
+
+    // Password rules.
+    CHECK(isValidPassword("abcd", error));
+    CHECK(!isValidPassword("abc", error));
+    CHECK(!isValidPassword("has space", error));
+    CHECK(!isValidPassword(std::string(31, 'x'), error));
+
+    University uni;
+    uni.addStudent("2024001", "Test Student", error);
+    uni.addFaculty("dr.x", "Dr X", error);
+    uni.addAdmin("admin", "Admin", error);
+
+    // An account without a password cannot log in.
+    CHECK(uni.loginStudent("2024001", "anything", error) == nullptr);
+    CHECK(error.find("no password") != std::string::npos);
+
+    // Students.
+    CHECK(uni.setStudentPassword("2024001", "secret1", error));
+    CHECK(!uni.setStudentPassword("2024001", "abc", error));       // too short, old one kept
+    CHECK(!uni.setStudentPassword("9999", "secret1", error));      // no such student
+    CHECK(uni.findStudent("2024001")->passwordHash == hash);
+    CHECK(uni.loginStudent(" 2024001 ", "secret1", error) == uni.findStudent("2024001"));
+    CHECK(uni.loginStudent("2024001", "Secret1", error) == nullptr);   // capitals matter
+    CHECK(error == "Wrong registration number or password.");
+    std::string unknownError;
+    CHECK(uni.loginStudent("2024999", "secret1", unknownError) == nullptr);
+    CHECK(unknownError == error);   // does not tell whether the id or the password was wrong
+
+    // Faculty and admin.
+    CHECK(uni.setUserPassword("DR.X", "teach1", error));
+    CHECK(uni.loginUser("dr.x", "teach1", Role::Faculty, error) == uni.findUser("dr.x"));
+    CHECK(uni.loginUser("Dr.X", "teach1", Role::Faculty, error) != nullptr);
+    CHECK(uni.loginUser("dr.x", "teach1", Role::Admin, error) == nullptr);   // not an admin
+    CHECK(error.find("admin account") != std::string::npos);
+    CHECK(uni.loginUser("dr.x", "teach2", Role::Faculty, error) == nullptr);
+    CHECK(!uni.setUserPassword("nobody", "teach1", error));
+    CHECK(uni.loginUser("admin", "teach1", Role::Admin, error) == nullptr);   // no password yet
+
+    // Hashes survive saving and loading; an empty one stays empty.
+    const std::string outputDir = std::string(LMS_TEST_OUTPUT_DIR) + "/passwords";
+    std::filesystem::remove_all(outputDir);
+    CHECK(DataStore::save(uni, outputDir, error));
+    CHECK(readFileText(outputDir + "/students.txt").find(hash) != std::string::npos);
+    University reloaded;
+    CHECK(DataStore::load(reloaded, outputDir, error));
+    CHECK(reloaded.loginStudent("2024001", "secret1", error) != nullptr);
+    CHECK(reloaded.loginUser("dr.x", "teach1", Role::Faculty, error) != nullptr);
+    CHECK(reloaded.findUser("admin")->passwordHash.empty());
+
+    // Every sample account logs in with its role's sample password.
+    University sample;
+    if (!DataStore::load(sample, LMS_SAMPLE_DATA_DIR, error)) {
+        CHECK(false);
+        return;
+    }
+    bool allLogIn = true;
+    sample.students().forEach([&](const std::string& regNo, Student*) {
+        if (sample.loginStudent(regNo, "student123", error) == nullptr) allLogIn = false;
+    });
+    sample.users().forEach([&](const std::string& username, User* user) {
+        const char* password = user->role == Role::Admin ? "admin123" : "faculty123";
+        if (sample.loginUser(username, password, user->role, error) == nullptr) allLogIn = false;
+    });
+    CHECK(allLogIn);
+    CHECK(sample.loginStudent("2024101", "faculty123", error) == nullptr);
+    CHECK(sample.loginUser("dr.ayesha", "student123", Role::Faculty, error) == nullptr);
 }
 
 void runCoreTests() {
@@ -286,4 +384,5 @@ void runCoreTests() {
     testSampleDataIsConsistent();
     testSaveAndReload();
     testLoadErrors();
+    testPasswords();
 }

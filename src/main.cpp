@@ -55,9 +55,11 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Without any admin account nobody could manage the system.
-    if (university.countUsers(Role::Admin) == 0) {
-        university.addAdmin("admin", "Administrator", error);
+    // Without any admin account nobody could manage the system. This one
+    // logs in as admin / admin123 (the same as the sample admin).
+    if (university.countUsers(Role::Admin) == 0 &&
+        university.addAdmin("admin", "Administrator", error) != nullptr) {
+        university.setUserPassword("admin", "admin123", error);
     }
 
     MainWindow window(university, dataFolder);

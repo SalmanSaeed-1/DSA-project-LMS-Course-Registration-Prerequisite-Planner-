@@ -1,6 +1,7 @@
 #include "LoginPage.h"
 
 #include <QButtonGroup>
+#include <QCheckBox>
 #include <QFont>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -15,19 +16,28 @@ using namespace gui;
 
 namespace {
 
-// For each role: the field's label, its placeholder and a sample account.
+// For each role: the ID field's label and placeholder, and a sample account.
 struct RoleText {
     const char* field;
     const char* placeholder;
-    const char* sample;
+    const char* sampleId;
+    const char* samplePassword;
     const char* sampleName;
 };
 
 const RoleText ROLE_TEXT[] = {
-    {"Registration number", "e.g. 2024101", "2024101", "Ali Raza, a student"},
-    {"Username", "e.g. dr.ayesha", "dr.ayesha", "Dr. Ayesha Malik, a teacher"},
-    {"Username", "e.g. admin", "admin", "the administrator"},
+    {"Registration number", "e.g. 2024101", "2024101", "student123", "Ali Raza, a student"},
+    {"Username", "e.g. dr.ayesha", "dr.ayesha", "faculty123", "Dr. Ayesha Malik, a teacher"},
+    {"Username", "e.g. admin", "admin", "admin123", "the administrator"},
 };
+
+QLabel* boldLabel(const QString& text) {
+    QLabel* label = new QLabel(text);
+    QFont font = label->font();
+    font.setBold(true);
+    label->setFont(font);
+    return label;
+}
 
 }  // namespace
 
@@ -44,8 +54,7 @@ LoginPage::LoginPage(const QString& summary, QWidget* parent) : QWidget(parent) 
 
     // The login card.
     QLabel* cardTitle = makeTitle("Log in");
-    QLabel* cardText = makeMuted("Choose who you are, then enter your ID. "
-                                 "There are no passwords in this project.");
+    QLabel* cardText = makeMuted("Choose who you are, then enter your ID and your password.");
 
     roleGroup = new QButtonGroup(this);
     QHBoxLayout* roleRow = new QHBoxLayout;
@@ -59,14 +68,15 @@ LoginPage::LoginPage(const QString& summary, QWidget* parent) : QWidget(parent) 
     }
     roleGroup->button(0)->setChecked(true);
 
-    idLabel = new QLabel;
-    QFont boldFont = idLabel->font();
-    boldFont.setBold(true);
-    idLabel->setFont(boldFont);
-    QLabel* roleLabel = new QLabel("I am a");
-    roleLabel->setFont(boldFont);
-
+    idLabel = boldLabel("");
     idField = new QLineEdit;
+
+    passwordField = new QLineEdit;
+    passwordField->setEchoMode(QLineEdit::Password);
+    passwordField->setPlaceholderText("Your password");
+    showPassword = new QCheckBox("Show password");
+    showPassword->setCursor(Qt::PointingHandCursor);
+
     errorLabel = makeMessage();
     errorLabel->hide();
 
@@ -82,11 +92,15 @@ LoginPage::LoginPage(const QString& summary, QWidget* parent) : QWidget(parent) 
     cardLayout->addWidget(cardTitle);
     cardLayout->addWidget(cardText);
     cardLayout->addSpacing(8);
-    cardLayout->addWidget(roleLabel);
+    cardLayout->addWidget(boldLabel("I am a"));
     cardLayout->addLayout(roleRow);
     cardLayout->addSpacing(6);
     cardLayout->addWidget(idLabel);
     cardLayout->addWidget(idField);
+    cardLayout->addSpacing(4);
+    cardLayout->addWidget(boldLabel("Password"));
+    cardLayout->addWidget(passwordField);
+    cardLayout->addWidget(showPassword);
     cardLayout->addWidget(errorLabel);
     cardLayout->addSpacing(6);
     cardLayout->addWidget(loginButton);
@@ -117,10 +131,23 @@ LoginPage::LoginPage(const QString& summary, QWidget* parent) : QWidget(parent) 
 
     connect(roleGroup, &QButtonGroup::idClicked, this, [this] { updateForRole(); });
     connect(loginButton, &QPushButton::clicked, this, [this] { submit(); });
-    connect(idField, &QLineEdit::returnPressed, this, [this] { submit(); });
+    // Enter in the ID field goes on to the password; Enter there logs in.
+    connect(idField, &QLineEdit::returnPressed, this, [this] {
+        if (passwordField->text().isEmpty()) {
+            passwordField->setFocus();
+        } else {
+            submit();
+        }
+    });
+    connect(passwordField, &QLineEdit::returnPressed, this, [this] { submit(); });
+    connect(showPassword, &QCheckBox::toggled, this, [this](bool show) {
+        passwordField->setEchoMode(show ? QLineEdit::Normal : QLineEdit::Password);
+    });
     connect(sampleLabel, &QLabel::linkActivated, this, [this] {
-        idField->setText(ROLE_TEXT[role()].sample);
-        idField->setFocus();
+        idField->setText(ROLE_TEXT[role()].sampleId);
+        passwordField->setText(ROLE_TEXT[role()].samplePassword);
+        errorLabel->hide();
+        passwordField->setFocus();
     });
     updateForRole();
 }
@@ -131,9 +158,9 @@ void LoginPage::updateForRole() {
     const RoleText& text = ROLE_TEXT[role()];
     idLabel->setText(text.field);
     idField->setPlaceholderText(text.placeholder);
-    sampleLabel->setText(QString("Sample account: <a href='fill'>%1</a> (%2). Click it to fill "
-                                 "the field.")
-                             .arg(text.sample, text.sampleName));
+    sampleLabel->setText(QString("Sample account: <a href='fill'>%1 / %2</a> (%3). Click it to "
+                                 "fill both fields.")
+                             .arg(text.sampleId, text.samplePassword, text.sampleName));
     errorLabel->hide();
     idField->setFocus();
 }
@@ -143,20 +170,30 @@ void LoginPage::submit() {
     QString id = idField->text().trimmed();
     if (id.isEmpty()) {
         showError(role() == 0 ? "Enter your registration number." : "Enter your username.");
+        idField->setFocus();
         return;
     }
-    emit loginRequested(role(), id);
+    if (passwordField->text().isEmpty()) {
+        showError("Enter your password.");
+        return;
+    }
+    emit loginRequested(role(), id, passwordField->text());
 }
 
 void LoginPage::reset() {
     idField->clear();
+    passwordField->clear();
+    showPassword->setChecked(false);
     errorLabel->hide();
     idField->setFocus();
 }
 
+// The ID stays so a mistyped password can just be typed again.
 void LoginPage::showError(const QString& message) {
     setMessage(errorLabel, message, Tone::Bad);
     errorLabel->show();
+    passwordField->clear();
+    passwordField->setFocus();
 }
 
 void LoginPage::setSummary(const QString& summary) { summaryLabel->setText(summary); }

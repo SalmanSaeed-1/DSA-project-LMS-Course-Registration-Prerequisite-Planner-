@@ -25,8 +25,9 @@ struct UndoAction {
 
 class Student {
 public:
-    std::string regNo;   // registration number, used to log in
+    std::string regNo;          // registration number, used to log in
     std::string name;
+    std::string passwordHash;   // see Password.h; empty = cannot log in yet
 
     SinglyLinkedList<std::string> enrolled;          // course codes this semester
     SinglyLinkedList<std::string> waitlisted;        // course codes waited on

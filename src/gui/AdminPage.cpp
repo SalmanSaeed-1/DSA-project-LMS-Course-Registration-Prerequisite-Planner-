@@ -20,6 +20,7 @@
 
 #include "GuiUtil.h"
 #include "core/Course.h"
+#include "core/Password.h"
 #include "core/Student.h"
 #include "core/University.h"
 #include "core/User.h"
@@ -76,6 +77,30 @@ QDialogButtonBox* dialogButtons(QDialog& dialog, const QString& okText) {
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     return buttons;
+}
+
+// A password typed by the admin. It is shown, not hidden with dots, because
+// the admin has to tell it to the person.
+QLineEdit* makePasswordField() {
+    QLineEdit* field = new QLineEdit;
+    field->setPlaceholderText("4 to 30 characters, no spaces");
+    return field;
+}
+
+// Fill `dialog` with one field for a new password for `who`; returns the field.
+QLineEdit* buildPasswordDialog(QDialog& dialog, const QString& who) {
+    dialog.setWindowTitle("New password");
+    QLineEdit* password = makePasswordField();
+    QFormLayout* form = new QFormLayout;
+    form->addRow("New password", password);
+
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(makeMuted("Type a new password for " + who + " and tell them what it is. "
+                                "Their old password stops working."));
+    layout->addLayout(form);
+    layout->addWidget(dialogButtons(dialog, "Save password"));
+    dialog.setMinimumWidth(420);
+    return password;
 }
 
 // A table page of the Reports tab: hint above, table below.
@@ -191,17 +216,20 @@ QWidget* AdminPage::buildStudentsTab() {
     QPushButton* addButton = makeButton("+  Add a student", "primary");
     studentTable = makeTable({"Reg. No", "Name", "CGPA", "Credits earned", "Credits this semester",
                               "Courses", "Waitlists"});
+    studentPasswordButton = makeButton("New password");
     deleteStudentButton = makeButton("Delete", "danger");
 
     QHBoxLayout* bottom = new QHBoxLayout;
+    bottom->addWidget(studentPasswordButton);
     bottom->addWidget(deleteStudentButton);
     bottom->addStretch();
 
     QWidget* tab = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(tab);
     layout->setContentsMargins(0, 12, 0, 0);
-    layout->addLayout(topRow("Students log in with their registration number. To delete a "
-                             "student, click them and press the red button below.",
+    layout->addLayout(topRow("Students log in with their registration number and password. "
+                             "Click a student to give them a new password or to delete them "
+                             "with the buttons below.",
                              addButton));
     layout->addWidget(studentTable, 1);
     layout->addLayout(bottom);
@@ -209,6 +237,7 @@ QWidget* AdminPage::buildStudentsTab() {
     connect(studentTable, &QTableWidget::itemSelectionChanged, this,
             [this] { selectedStudentChanged(); });
     connect(addButton, &QPushButton::clicked, this, [this] { addStudent(); });
+    connect(studentPasswordButton, &QPushButton::clicked, this, [this] { newStudentPassword(); });
     connect(deleteStudentButton, &QPushButton::clicked, this, [this] { deleteStudent(); });
     return tab;
 }
@@ -216,17 +245,20 @@ QWidget* AdminPage::buildStudentsTab() {
 QWidget* AdminPage::buildFacultyTab() {
     QPushButton* addButton = makeButton("+  Add a faculty member", "primary");
     facultyTable = makeTable({"Username", "Name", "Teaches"});
+    facultyPasswordButton = makeButton("New password");
     deleteFacultyButton = makeButton("Delete", "danger");
 
     QHBoxLayout* bottom = new QHBoxLayout;
+    bottom->addWidget(facultyPasswordButton);
     bottom->addWidget(deleteFacultyButton);
     bottom->addStretch();
 
     QWidget* tab = new QWidget;
     QVBoxLayout* layout = new QVBoxLayout(tab);
     layout->setContentsMargins(0, 12, 0, 0);
-    layout->addLayout(topRow("Faculty log in with their username. A teacher can only be "
-                             "deleted once their courses have another teacher (Courses tab).",
+    layout->addLayout(topRow("Faculty log in with their username and password. A teacher can "
+                             "only be deleted once their courses have another teacher "
+                             "(Courses tab).",
                              addButton));
     layout->addWidget(facultyTable, 1);
     layout->addLayout(bottom);
@@ -234,6 +266,7 @@ QWidget* AdminPage::buildFacultyTab() {
     connect(facultyTable, &QTableWidget::itemSelectionChanged, this,
             [this] { selectedFacultyChanged(); });
     connect(addButton, &QPushButton::clicked, this, [this] { addFaculty(); });
+    connect(facultyPasswordButton, &QPushButton::clicked, this, [this] { newFacultyPassword(); });
     connect(deleteFacultyButton, &QPushButton::clicked, this, [this] { deleteFaculty(); });
     return tab;
 }
@@ -433,6 +466,9 @@ void AdminPage::fillStudents() {
 
 void AdminPage::selectedStudentChanged() {
     QString name = selectedText(studentTable, 1);
+    studentPasswordButton->setEnabled(!name.isEmpty());
+    studentPasswordButton->setText(name.isEmpty() ? QString("New password")
+                                                  : "New password for " + name);
     deleteStudentButton->setEnabled(!name.isEmpty());
     deleteStudentButton->setText(name.isEmpty() ? QString("Delete (click a student first)")
                                                 : "Delete " + name);
@@ -462,6 +498,9 @@ void AdminPage::fillFaculty() {
 
 void AdminPage::selectedFacultyChanged() {
     QString name = selectedText(facultyTable, 1);
+    facultyPasswordButton->setEnabled(!name.isEmpty());
+    facultyPasswordButton->setText(name.isEmpty() ? QString("New password")
+                                                  : "New password for " + name);
     deleteFacultyButton->setEnabled(!name.isEmpty());
     deleteFacultyButton->setText(name.isEmpty() ? QString("Delete (click a faculty member first)")
                                                 : "Delete " + name);
@@ -651,24 +690,53 @@ void AdminPage::addStudent() {
     regNo->setPlaceholderText("e.g. 2024104");
     QLineEdit* name = new QLineEdit;
     name->setPlaceholderText("Full name");
+    QLineEdit* password = makePasswordField();
     QFormLayout* form = new QFormLayout;
     form->addRow("Registration number", regNo);
     form->addRow("Name", name);
+    form->addRow("Password", password);
 
     QVBoxLayout* layout = new QVBoxLayout(&dialog);
-    layout->addWidget(makeMuted("The student logs in with this registration number."));
+    layout->addWidget(makeMuted("The student logs in with this registration number and "
+                                "password. Tell them the password."));
     layout->addLayout(form);
     layout->addWidget(dialogButtons(dialog, "Add student"));
     dialog.setMinimumWidth(420);
 
     while (dialog.exec() == QDialog::Accepted) {
+        // The password is checked first so a bad one adds nobody.
         std::string error;
+        if (!isValidPassword(ss(password->text()), error)) {
+            showError(&dialog, qs(error));
+            continue;
+        }
         Student* student = university.addStudent(ss(regNo->text()), ss(name->text()), error);
         if (student != nullptr) {
+            university.setStudentPassword(student->regNo, ss(password->text()), error);
             refresh();
             selectRowWithText(studentTable, qs(student->regNo));
             showInfo(this, "Student added",
-                     qs(student->name + " can now log in with " + student->regNo + "."));
+                     qs(student->name + " can now log in with " + student->regNo +
+                        " and the password you typed."));
+            return;
+        }
+        showError(&dialog, qs(error));
+    }
+}
+
+void AdminPage::newStudentPassword() {
+    QString regNo = selectedText(studentTable);
+    if (regNo.isEmpty()) {
+        return;
+    }
+    QString name = selectedText(studentTable, 1);
+    QDialog dialog(this);
+    QLineEdit* password = buildPasswordDialog(dialog, name);
+    while (dialog.exec() == QDialog::Accepted) {
+        std::string error;
+        if (university.setStudentPassword(ss(regNo), ss(password->text()), error)) {
+            showInfo(this, "Password changed",
+                     name + " now logs in with " + regNo + " and the new password.");
             return;
         }
         showError(&dialog, qs(error));
@@ -699,25 +767,53 @@ void AdminPage::addFaculty() {
     username->setPlaceholderText("e.g. dr.khan");
     QLineEdit* name = new QLineEdit;
     name->setPlaceholderText("e.g. Dr. Imran Khan");
+    QLineEdit* password = makePasswordField();
     QFormLayout* form = new QFormLayout;
     form->addRow("Username", username);
     form->addRow("Name", name);
+    form->addRow("Password", password);
 
     QVBoxLayout* layout = new QVBoxLayout(&dialog);
-    layout->addWidget(makeMuted("The teacher logs in with this username. Give them courses in "
-                                "the Courses tab."));
+    layout->addWidget(makeMuted("The teacher logs in with this username and password. Give "
+                                "them courses in the Courses tab."));
     layout->addLayout(form);
     layout->addWidget(dialogButtons(dialog, "Add faculty member"));
     dialog.setMinimumWidth(420);
 
     while (dialog.exec() == QDialog::Accepted) {
+        // The password is checked first so a bad one adds nobody.
         std::string error;
+        if (!isValidPassword(ss(password->text()), error)) {
+            showError(&dialog, qs(error));
+            continue;
+        }
         User* user = university.addFaculty(ss(username->text()), ss(name->text()), error);
         if (user != nullptr) {
+            university.setUserPassword(user->username, ss(password->text()), error);
             refresh();
             selectRowWithText(facultyTable, qs(user->username));
             showInfo(this, "Faculty added",
-                     qs(user->name + " can now log in as " + user->username + "."));
+                     qs(user->name + " can now log in as " + user->username +
+                        " with the password you typed."));
+            return;
+        }
+        showError(&dialog, qs(error));
+    }
+}
+
+void AdminPage::newFacultyPassword() {
+    QString username = selectedText(facultyTable);
+    if (username.isEmpty()) {
+        return;
+    }
+    QString name = selectedText(facultyTable, 1);
+    QDialog dialog(this);
+    QLineEdit* password = buildPasswordDialog(dialog, name);
+    while (dialog.exec() == QDialog::Accepted) {
+        std::string error;
+        if (university.setUserPassword(ss(username), ss(password->text()), error)) {
+            showInfo(this, "Password changed",
+                     name + " now logs in as " + username + " with the new password.");
             return;
         }
         showError(&dialog, qs(error));
