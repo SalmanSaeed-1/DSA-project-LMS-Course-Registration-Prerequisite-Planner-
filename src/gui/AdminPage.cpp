@@ -22,6 +22,7 @@
 #include "core/Course.h"
 #include "core/Password.h"
 #include "core/Student.h"
+#include "core/TextUtil.h"
 #include "core/University.h"
 #include "core/User.h"
 #include "ds/BST.h"
@@ -141,6 +142,16 @@ AdminPage::AdminPage(University& university, QWidget* parent)
 
 QWidget* AdminPage::buildCoursesTab() {
     QPushButton* addButton = makeButton("+  Add a new course", "primary");
+
+    courseSearch = new QLineEdit;
+    courseSearch->setPlaceholderText("Search by department or code, e.g. CS, AI or MT2");
+    courseSearch->setClearButtonEnabled(true);
+    courseCount = makeMuted();
+    QHBoxLayout* searchRow = new QHBoxLayout;
+    searchRow->addWidget(new QLabel("Find a course:"));
+    searchRow->addWidget(courseSearch, 1);
+    searchRow->addWidget(courseCount);
+
     courseTable = makeTable(
         {"Code", "Title", "Credits", "Seats", "Waitlist", "Teacher", "Prerequisites"});
 
@@ -201,8 +212,10 @@ QWidget* AdminPage::buildCoursesTab() {
     layout->addLayout(topRow("Click a course to change its seats, its teacher or its "
                              "prerequisites in the panel on the right.",
                              addButton));
+    layout->addLayout(searchRow);
     layout->addLayout(body, 1);
 
+    connect(courseSearch, &QLineEdit::textChanged, this, [this] { fillCourses(); });
     connect(courseTable, &QTableWidget::itemSelectionChanged, this,
             [this] { selectedCourseChanged(); });
     connect(addButton, &QPushButton::clicked, this, [this] { addCourse(); });
@@ -401,7 +414,14 @@ void AdminPage::fillCourses() {
         QSignalBlocker block(courseTable);
         clearRows(courseTable);
         SinglyLinkedList<Course*> courses;
-        university.catalogue().inOrder(courses);
+        std::string prefix = toUpper(ss(courseSearch->text()));
+        if (prefix.empty()) {
+            university.catalogue().inOrder(courses);                // BST in-order: by code
+        } else {
+            university.catalogue().prefixSearch(prefix, courses);   // BST prefix search
+        }
+        courseCount->setText(courses.size() == 1 ? QString("1 course")
+                                                 : QString("%1 courses").arg(courses.size()));
         for (auto* node = courses.getHead(); node != nullptr; node = node->next) {
             const Course& course = *node->data;
             addRow(courseTable, {qs(course.code), qs(course.title), QString::number(course.credits),
@@ -632,6 +652,7 @@ void AdminPage::addCourse() {
         Course* course = university.addCourse(ss(code->text()), ss(title->text()), credits->value(),
                                               seats->value(), ss(comboCode(teacher)), error);
         if (course != nullptr) {
+            courseSearch->clear();   // so the new course is in the table
             refresh();
             selectRowWithText(courseTable, qs(course->code));
             showInfo(this, "Course added",

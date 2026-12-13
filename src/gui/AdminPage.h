@@ -10,6 +10,7 @@
 
 class QComboBox;
 class QLabel;
+class QLineEdit;
 class QPushButton;
 class QSpinBox;
 class QTableWidget;
@@ -17,7 +18,8 @@ class QTreeWidget;
 class University;
 
 // Admin screen:
-//   Courses       add courses and prerequisites (loops are refused), change
+//   Courses       catalogue with department search (BST prefix search), add
+//                 courses and prerequisites (loops are refused), change
 //                 capacity (fills seats from the waitlist) and teacher
 //   Students      add and delete students, give them a new password
 //   Faculty       add and delete faculty, give them a new password
@@ -69,6 +71,8 @@ private:
     Reports reports;
 
     // Courses tab
+    QLineEdit* courseSearch;
+    QLabel* courseCount;
     QTableWidget* courseTable;
     QLabel* selectedTitle;
     QLabel* selectedInfo;

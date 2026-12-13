@@ -7,8 +7,8 @@
 // lines and lines starting with '#' are ignored, so each file starts with a
 // comment describing its format. A missing file counts as an empty one.
 //
-//   users.txt          role|username|name          (role: faculty or admin)
-//   students.txt       regNo|name
+//   users.txt          role|username|name|password hash   (role: faculty or admin)
+//   students.txt       regNo|name|password hash
 //   courses.txt        code|title|credits|capacity|teacher
 //   prerequisites.txt  course|prerequisite
 //   enrollments.txt    course|regNo                (class list order)
