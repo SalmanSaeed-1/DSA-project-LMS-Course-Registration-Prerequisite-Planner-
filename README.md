@@ -4,13 +4,13 @@ CS-214 Data Structures & Algorithms semester project (C++ with a Qt GUI).
 
 The LMS – Course Registration &amp; Prerequisite Planner is a university system where students register for courses and plan their degree. Before allowing a registration, the system checks prerequisites, the credit-hour limit and seat availability. When a section is full, students join a waitlist that moves up automatically when a seat becomes free.
 
-All data structures are implemented from scratch, without C++ library containers. Qt is used only to draw the windows; the project logic lives in plain C++.
+No C++ library containers are used: all data structures are in `src/ds`. The linked lists, stacks, queues, binary search tree and the three sorts are based on the class files, made into templates and changed where the project needed it. The class files had no hash map or graph, so those two were written for this project. Qt is used only to draw the windows; the project logic lives in plain C++.
 
 ## Project structure
 
 ```
 src/
-  ds/          data structures (from scratch, templates)
+  ds/          data structures (templates, no library containers)
   core/        project logic: courses, students, users, grades, file storage,
                registration rules and the prerequisite planner
   gui/         Qt windows: login, student, faculty and admin pages, and the
@@ -69,7 +69,10 @@ The three sorts take a comparison function and are stable (equal items keep thei
 | Recursive DFS (post-order) | `Planner::checkCourse` | Courses still needed before a course, in order |
 | Kahn's algorithm + circular-array queue | `Planner::planSemesters` | Semester-by-semester plan, at most 18 credits a semester |
 
-All of them run in O(V + E) time, where V is the number of courses and E the number of prerequisites.
+With V courses and E prerequisites, they run in O(V + E) time, except for two:
+
+- **Prerequisite tree:** O(T), where T is the number of lines in the tree. A course needed by two others is shown under both, so T can be larger than V + E.
+- **Semester plan:** about O(S * V + E) for S semesters, because a ready course that does not fit in 18 credits is looked at again in the next semester.
 
 ## Building (Windows, MSYS2 UCRT64)
 
