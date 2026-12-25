@@ -74,6 +74,8 @@ With V courses and E prerequisites, they run in O(V + E) time, except for two:
 - **Prerequisite tree:** O(T), where T is the number of lines in the tree. A course needed by two others is shown under both, so T can be larger than V + E.
 - **Semester plan:** about O(S * V + E) for S semesters, because a ready course that does not fit in 18 credits is looked at again in the next semester.
 
+In the semester plan, a course unlocked by this semester's courses always waits for the next semester, because its prerequisites must be passed first.
+
 ## Building (Windows, MSYS2 UCRT64)
 
 Requires MSYS2 with the UCRT64 packages `qt6-base`, `cmake` and `ninja`.
