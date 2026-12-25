@@ -1,5 +1,8 @@
 # LMS – Course Registration & Prerequisite Planner
 
+Members : Muhammad Salman Saeed(2025614)
+          Muhammad Hassan(2025537)
+
 CS-214 Data Structures & Algorithms semester project (C++ with a Qt GUI).
 
 The LMS – Course Registration &amp; Prerequisite Planner is a university system where students register for courses and plan their degree. Before allowing a registration, the system checks prerequisites, the credit-hour limit and seat availability. When a section is full, students join a waitlist that moves up automatically when a seat becomes free.
